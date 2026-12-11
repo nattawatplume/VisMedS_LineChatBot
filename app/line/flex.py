@@ -71,7 +71,7 @@ def _tag(text: str, bg: str, ink: str) -> dict:
 def drug_card(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
     """การ์ดข้อมูลยาเต็ม"""
     cat = repo.category(drug.category)
-    tags = [_tag(f"{cat.emoji} {cat.name_th}" if cat else "ยา", SOFT_BG, PRIMARY)]
+    tags = [_tag(cat.name_th if cat else "ยา", SOFT_BG, PRIMARY)]
     if drug.rx:
         tags.append(_tag("ยาตามแพทย์สั่ง", RX_BG, RX_INK))
 
@@ -80,11 +80,11 @@ def drug_card(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
         _text(drug.name_th, "xl", weight="bold", margin="md"),
         _text(drug.generic, "sm", color=MUTED),
         _text(drug.what_is, "lg", margin="lg"),
-        _section("📌 ใช้รักษา", drug.indications),
-        _section("💡 วิธีใช้", drug.usage),
+        _section("ใช้รักษา", drug.indications),
+        _section("วิธีใช้", drug.usage),
         {"type": "box", "layout": "vertical", "margin": "xl", "paddingAll": "lg",
          "backgroundColor": WARN_BG, "cornerRadius": "lg", "spacing": "sm",
-         "contents": [_text("⚠️ ข้อควรระวัง", "lg", weight="bold", color=WARN_INK),
+         "contents": [_text("ข้อควรระวัง", "lg", weight="bold", color=WARN_INK),
                       *[_text(f"• {w}", "md", color=WARN_INK) for w in drug.warnings]]},
     ]
     if not drug.verified:
@@ -93,10 +93,10 @@ def drug_card(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
 
     footer = []
     if drug.audio:
-        footer.append(_button("🔊 ฟังวิธีใช้", _postback(pb(a="audio", d=drug.id), "ขอฟังวิธีใช้")))
-    footer.append(_button("📄 ดูข้อมูลเต็ม / ขยายตัวหนังสือ", _uri(repo.page_url(drug, base_url)),
+        footer.append(_button("ฟังวิธีใช้", _postback(pb(a="audio", d=drug.id), "ขอฟังวิธีใช้")))
+    footer.append(_button("ดูแบบตัวใหญ่บนเว็บ", _uri(repo.page_url(drug, base_url)),
                           "primary" if not footer else "secondary"))
-    footer.append(_button("💬 ถามเรื่องยานี้", _postback(pb(a="ask", d=drug.id), "ขอถามเรื่องยานี้"),
+    footer.append(_button("ถามเรื่องยานี้", _postback(pb(a="ask", d=drug.id), "ขอถามเรื่องยานี้"),
                           "secondary"))
 
     bubble = {"type": "bubble", "size": "giga",
@@ -118,8 +118,8 @@ def confirm_bubble(repo: DrugRepository, drug: Drug, base_url: str, question: st
             _text("ลองเทียบชื่อกับฉลากบนกล่องหรือซองอีกครั้งนะคะ", "sm", color=MUTED, margin="md"),
         ]},
         "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
-            _button("✅ ใช่ ยานี้", _postback(pb(a="yes", d=drug.id), f"ใช่ {drug.name_th}")),
-            _button("❌ ไม่ใช่", _postback(pb(a="no"), "ไม่ใช่ยานี้"), "secondary"),
+            _button("ใช่ ยานี้", _postback(pb(a="yes", d=drug.id), f"ใช่ {drug.name_th}")),
+            _button("ไม่ใช่", _postback(pb(a="no"), "ไม่ใช่ยานี้"), "secondary"),
         ]},
     }
     if hero := _hero(repo, drug, base_url):
@@ -148,22 +148,22 @@ def welcome_card(base_url: str) -> dict:
     return {
         "type": "bubble", "size": "giga",
         "header": {"type": "box", "layout": "vertical", "backgroundColor": PRIMARY, "paddingAll": "xl",
-                   "contents": [_text("VisMedS 💊", "xxl", color="#FFFFFF", weight="bold"),
+                   "contents": [_text("VisMedS", "xxl", color="#FFFFFF", weight="bold"),
                                 _text("ผู้ช่วยดูข้อมูลยา อ่านง่าย ฟังได้", "md", color="#FFFFFF")]},
         "body": {"type": "box", "layout": "vertical", "paddingAll": "xl", "contents": [
             _text("ใช้ง่าย ๆ 3 ขั้นตอน", "lg", weight="bold"), *rows,
             _text("ข้อมูลเป็นความรู้เบื้องต้น ไม่ใช่คำแนะนำทางการแพทย์", "xs", color=MUTED, margin="xl")]},
         "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
-            _button("📷 ถ่ายรูปยาเลย", _uri(CAMERA_URI)),
-            _button("🖼️ เลือกรูปจากอัลบั้ม", _uri(CAMERA_ROLL_URI), "secondary"),
-            _button("🔎 ค้นหายาบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary"),
+            _button("ถ่ายรูปยา", _uri(CAMERA_URI)),
+            _button("เลือกรูปจากอัลบั้ม", _uri(CAMERA_ROLL_URI), "secondary"),
+            _button("ค้นหายาบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary"),
         ]},
     }
 
 
 def not_found_card(base_url: str, read_text: str = "") -> dict:
     body = [
-        _text("ยังดูไม่ออกว่าเป็นยาอะไร 🙏", "xl", weight="bold"),
+        _text("ยังอ่านชื่อยาไม่ออก", "xl", weight="bold"),
         _text("ลองถ่ายใหม่แบบนี้นะคะ", "lg", margin="lg"),
         _text("• ให้ชื่อยาอยู่กลางภาพ ตัวหนังสือชัด", "md"),
         _text("• ถ่ายในที่สว่าง ไม่เบลอ ไม่มีแสงสะท้อน", "md"),
@@ -177,8 +177,8 @@ def not_found_card(base_url: str, read_text: str = "") -> dict:
         "type": "bubble", "size": "giga",
         "body": {"type": "box", "layout": "vertical", "paddingAll": "xl", "spacing": "sm", "contents": body},
         "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
-            _button("📷 ถ่ายใหม่", _uri(CAMERA_URI)),
-            _button("🔎 ค้นหาด้วยชื่อบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary"),
+            _button("ถ่ายใหม่", _uri(CAMERA_URI)),
+            _button("พิมพ์ค้นหาบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary"),
         ]},
     }
 
@@ -197,7 +197,7 @@ def catalog_carousel(repo: DrugRepository) -> dict:
         bubbles.append({
             "type": "bubble", "size": "mega",
             "header": {"type": "box", "layout": "vertical", "paddingAll": "lg", "backgroundColor": PRIMARY,
-                       "contents": [_text(f"{cat.emoji} {cat.name_th}", "lg", color="#FFFFFF",
+                       "contents": [_text(cat.name_th, "lg", color="#FFFFFF",
                                           weight="bold")]},
             "body": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": rows},
         })

@@ -43,20 +43,20 @@ def _qr_item(action) -> QuickReplyItem:
 
 def main_quick_reply() -> QuickReply:
     return QuickReply(items=[
-        _qr_item(CameraAction(label="📷 ถ่ายรูปยา")),
-        _qr_item(CameraRollAction(label="🖼️ เลือกรูป")),
-        _qr_item(PostbackAction(label="💊 ยาที่รู้จัก", data=flex.pb(a="list"), display_text="ยาที่รู้จัก")),
-        _qr_item(MessageAction(label="❓ วิธีใช้งาน", text="วิธีใช้งาน")),
+        _qr_item(CameraAction(label="ถ่ายรูปยา")),
+        _qr_item(CameraRollAction(label="เลือกรูป")),
+        _qr_item(PostbackAction(label="ยาที่รู้จัก", data=flex.pb(a="list"), display_text="ยาที่รู้จัก")),
+        _qr_item(MessageAction(label="วิธีใช้งาน", text="วิธีใช้งาน")),
     ])
 
 
 def drug_quick_reply(drug: Drug) -> QuickReply:
     items = []
     if drug.audio:
-        items.append(_qr_item(PostbackAction(label="🔊 ฟังวิธีใช้", data=flex.pb(a="audio", d=drug.id),
+        items.append(_qr_item(PostbackAction(label="ฟังวิธีใช้", data=flex.pb(a="audio", d=drug.id),
                                              display_text="ขอฟังวิธีใช้")))
     items += [_qr_item(MessageAction(label=q, text=q)) for q in SUGGESTED_QUESTIONS[:2]]
-    items += [_qr_item(CameraAction(label="📷 ดูยาตัวอื่น"))]
+    items += [_qr_item(CameraAction(label="ดูยาตัวอื่น"))]
     return QuickReply(items=items)
 
 
@@ -127,7 +127,7 @@ class BotHandlers:
     async def _send_audio(self, event, drug: Drug | None, user_id: str | None):
         if drug and (info := self.drugs.get_audio_info(drug, self.base_url)):
             url, ms = info
-            await self._reply(event, f"🔊 เสียงแนะนำวิธีใช้: {drug.name_th}",
+            await self._reply(event, f"เสียงอ่านวิธีใช้ {drug.name_th}",
                               AudioMessage(original_content_url=url, duration=ms),
                               quick_reply=drug_quick_reply(drug), user_id=user_id)
         elif drug:
@@ -271,7 +271,7 @@ class BotHandlers:
                               user_id=user_id)
         elif action == "no":
             sess.pending_drug_id = None
-            await self._reply(event, "ขออภัยค่ะ 🙏 ลองถ่ายรูปใหม่ให้เห็นชื่อยาชัด ๆ "
+            await self._reply(event, "ขออภัยค่ะ ลองถ่ายรูปใหม่ให้เห็นชื่อยาชัด ๆ "
                                      "หรือพิมพ์ชื่อยาที่เห็นบนฉลากมาได้เลยค่ะ",
                               quick_reply=main_quick_reply(), user_id=user_id)
         else:

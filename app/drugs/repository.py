@@ -93,11 +93,11 @@ class DrugRepository:
 
     def format_reply(self, drug: Drug) -> str:
         parts = [
-            f"💊 {drug.name_th}",
+            f"{drug.name_th}",
             f"{drug.what_is}\n(ตัวยา: {drug.generic})",
-            f"📌 ใช้รักษา\n{self._bullets(drug.indications)}",
-            f"💡 วิธีใช้\n{self._bullets(drug.usage)}",
-            f"⚠️ ข้อควรระวัง\n{self._bullets(drug.warnings)}",
+            f"ใช้รักษา\n{self._bullets(drug.indications)}",
+            f"วิธีใช้\n{self._bullets(drug.usage)}",
+            f"ข้อควรระวัง\n{self._bullets(drug.warnings)}",
             self.disclaimer,
         ]
         return "\n\n".join(p for p in parts if p)
