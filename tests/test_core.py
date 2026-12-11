@@ -42,7 +42,11 @@ def test_labels_match_drugs():
     for label in load_labels(s.labels_path):
         assert repo.by_label(label) is not None, label
     for d in repo.all():
-        assert (ROOT / "data" / "audio" / d.audio).exists()
+        if d.audio:
+            assert (ROOT / "data" / "audio" / d.audio).exists(), d.audio
+        if d.image:
+            assert (ROOT / "web" / "images" / d.image).exists(), d.image
+        assert repo.category(d.category) is not None, d.id
 
 
 def test_classifier_runs_on_any_image():
@@ -71,8 +75,8 @@ def test_prompt_contains_drugs():
     from app.llm.client import LLMClient
     s = get_settings()
     repo = DrugRepository(s.drugs_path)
-    prompt = LLMClient(s, repo).build_system("sara")
-    assert "ซาร่า" in prompt and "ฐานข้อมูลยา" in prompt
+    prompt = LLMClient(s, repo).build_system("paracetamol")
+    assert "พาราเซตามอล" in prompt and "ฐานข้อมูลยา" in prompt
 
 
 def _sig(body: str) -> str:
@@ -134,12 +138,17 @@ def test_e2e_text_and_image():
         app.state.handlers.api, app.state.handlers.blob = api, FakeBlob()
 
         _post(c, _event({"type": "text", "id": "1", "quoteToken": "q", "text": "ยาที่รู้จัก"}))
-        assert "ซาร่า" in api.replies[-1].messages[0].text
+        assert api.replies[-1].messages[0].type == "flex"  # การ์ดรายชื่อยาแยกหมวด
 
         _post(c, _event({"type": "text", "id": "2", "quoteToken": "q", "text": "หายใจไม่ออก"}))
         assert "1669" in api.replies[-1].messages[0].text
 
-        _post(c, _event({"type": "text", "id": "3", "quoteToken": "q", "text": "ซาร่าคืออะไร"}))
+        _post(c, _event({"type": "text", "id": "3", "quoteToken": "q", "text": "ซาร่า"}))
+        msg = api.replies[-1].messages[0]
+        assert msg.type == "flex" and "พาราเซตามอล" in msg.alt_text  # พิมพ์ชื่อยา -> การ์ดยา
+
+        _post(c, _event({"type": "text", "id": "5", "quoteToken": "q",
+                         "text": "ปกติแล้วคนที่เป็นความดันควรกินยาตอนไหนดีคะ ช่วยบอกหน่อย"}))
         assert api.replies[-1].messages[0].text  # ไม่มี API key -> ข้อความ fallback
 
         n = len(api.replies)

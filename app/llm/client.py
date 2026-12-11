@@ -41,19 +41,23 @@ class LLMClient:
         if self._http is not None:
             await self._http.aclose()
 
-    def build_system(self, current_drug_id: str | None) -> str:
+    def build_system(self, current_drug_id: str | None,
+                     focus_ids: list[str] | None = None) -> str:
         current = ""
         drug = self._drugs.get(current_drug_id) if current_drug_id else None
         if drug:
             current = CURRENT_DRUG.format(drug_id=drug.id, name=drug.name_th)
+        # ใส่ข้อมูลเต็มเฉพาะยาที่เกี่ยวข้อง (ยาที่คุยอยู่ + ยาที่ถูกเอ่ยถึง) ที่เหลือใส่แค่ชื่อ
+        focus = [*([drug.id] if drug else []), *(focus_ids or [])]
         return SYSTEM_PROMPT.format(current=current,
-                                    drug_context=self._drugs.to_prompt_context())
+                                    drug_context=self._drugs.to_prompt_context(focus))
 
     async def reply(self, history: list[dict], user_text: str,
-                    current_drug_id: str | None = None) -> str:
+                    current_drug_id: str | None = None,
+                    focus_ids: list[str] | None = None) -> str:
         if self._http is None and self._anthropic is None:
             return NO_KEY
-        system = self.build_system(current_drug_id)
+        system = self.build_system(current_drug_id, focus_ids)
         messages = [*history, {"role": "user", "content": user_text}]
         try:
             if self._anthropic is not None:

@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.3
     llm_timeout_s: float = 25.0
 
+    # OCR อ่านชื่อยาบนฉลาก — เว้นว่าง key/base_url = ใช้ค่าเดียวกับ LLM
+    # OCR_MODEL ว่าง = ปิด OCR (ใช้แค่โมเดลภาพ)
+    ocr_api_key: str = ""
+    ocr_base_url: str = ""
+    ocr_model: str = "typhoon-ocr"
+
     # Vision
     model_path: Path = ROOT / "models" / "model.tflite"
     labels_path: Path = ROOT / "models" / "labels.txt"
