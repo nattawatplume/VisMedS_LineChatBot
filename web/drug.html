@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ข้อมูลยา — VisMedS</title>
+  <link rel="icon" href="/web/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <main class="wrap" id="main">
+    <a class="back" href="/">‹ กลับไปค้นหายา</a>
+    <article class="label" id="label" aria-busy="true"><p class="part">กำลังโหลด…</p></article>
+    <p class="note" id="note"></p>
+    <section class="related" id="related" hidden>
+      <h2>ยาอื่นในหมวดเดียวกัน</h2>
+      <ul class="grid" id="related-grid"></ul>
+    </section>
+  </main>
+
+  <script src="/web/app.js"></script>
+  <script>
+    chrome("drug");
+    const id = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
+    const label = document.getElementById("label");
+
+    const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+
+    loadData().then((data) => {
+      const d = data.drugs.find((x) => x.id === id);
+      if (!d) {
+        label.innerHTML = `<div class="part"><h2>ไม่พบข้อมูลยานี้</h2><p><a href="/">กลับไปค้นหายา</a></p></div>`;
+        return;
+      }
+      const cat = data.cat[d.category];
+      document.title = `${d.name_th} — VisMedS`;
+
+      label.innerHTML = `
+        <div class="label-band">
+          <span>${cat ? `${cat.emoji} ${esc(cat.name_th)}` : "ยา"}</span>
+          ${d.rx ? '<span class="rxnote">ยาตามแพทย์สั่ง</span>' : ""}
+        </div>
+        <div class="label-head">
+          <div>
+            <h1>${esc(d.name_th)}</h1>
+            <p class="generic">${esc(d.generic)}</p>
+            <p class="what">${esc(d.what_is)}</p>
+          </div>
+          <div class="pic">${picture(d, cat)}</div>
+        </div>
+        <div class="actions" id="actions"></div>
+        ${d.rx ? `<div class="part rx-only">ยานี้ต้องกินตามขนาดที่แพทย์สั่งบนฉลากของคุณเท่านั้น ห้ามเพิ่ม ลด หรือหยุดยาเอง</div>` : ""}
+        <section class="part"><h2>📌 ใช้รักษา</h2>${list(d.indications)}</section>
+        <section class="part how"><h2>💡 วิธีใช้</h2>${list(d.usage)}</section>
+        <section class="part warn"><h2>⚠️ ข้อควรระวัง</h2>${list(d.warnings)}</section>`;
+      label.removeAttribute("aria-busy");
+
+      // ปุ่ม: ฟังไฟล์เสียง (ถ้ามี) / อ่านออกเสียง / พิมพ์
+      const actions = document.getElementById("actions");
+      if (d.audio) {
+        actions.insertAdjacentHTML("beforeend",
+          `<div class="audio-row"><strong>🔊 ฟังวิธีใช้ (เสียงบันทึก)</strong><audio controls preload="none" src="/static/audio/${esc(d.audio)}"></audio></div>`);
+      }
+      if (canSpeak) {
+        const b = document.createElement("button");
+        b.className = "btn solid"; b.type = "button"; b.textContent = "🔈 อ่านให้ฟัง";
+        const script = [d.name_th, d.what_is, "วิธีใช้", ...d.usage, "ข้อควรระวัง", ...d.warnings].join(" ... ");
+        b.addEventListener("click", () => {
+          if (speechSynthesis.speaking) { speechSynthesis.cancel(); b.textContent = "🔈 อ่านให้ฟัง"; return; }
+          b.textContent = "⏹ หยุดอ่าน";
+          speak(script, () => { b.textContent = "🔈 อ่านให้ฟัง"; });
+        });
+        actions.append(b);
+      }
+      const p = document.createElement("button");
+      p.className = "btn"; p.type = "button"; p.textContent = "🖨️ พิมพ์ฉลากติดกล่องยา";
+      p.addEventListener("click", () => window.print());
+      actions.append(p);
+      const l = document.createElement("a");
+      l.className = "btn line"; l.href = LINE_URL; l.textContent = "💬 ถามเพิ่มใน LINE";
+      actions.append(l);
+
+      document.getElementById("note").textContent =
+        (d.verified ? "" : "ข้อมูลยานี้อยู่ระหว่างรอเภสัชกรตรวจสอบ ") + data.disclaimer +
+        " ภาพเป็นตัวอย่าง ยี่ห้อหรือหน้าตาของยาที่คุณมีอาจต่างไป ให้ดูชื่อตัวยาบนฉลากเป็นหลัก";
+
+      const rel = data.drugs.filter((x) => x.category === d.category && x.id !== d.id).slice(0, 4);
+      if (rel.length) {
+        document.getElementById("related").hidden = false;
+        document.getElementById("related-grid").innerHTML = rel.map((x) => `
+          <li class="tile"><a href="/drug/${encodeURIComponent(x.id)}">
+            <div class="pic">${picture(x, cat)}</div>
+            <div class="txt"><h2>${esc(x.name_th)}</h2><p>${esc(x.what_is)}</p></div></a></li>`).join("");
+      }
+    }).catch(() => {
+      label.innerHTML = `<div class="part"><h2>โหลดข้อมูลไม่สำเร็จ</h2><p>กรุณาลองเปิดหน้านี้ใหม่อีกครั้ง</p></div>`;
+    });
+  </script>
+</body>
+</html>

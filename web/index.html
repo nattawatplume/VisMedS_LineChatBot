@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisMedS — ยาในมือคือยาอะไร</title>
+  <meta name="description" content="ค้นหาข้อมูลยา อ่านง่าย ตัวใหญ่ ฟังได้ สำหรับผู้สูงอายุและทุกคน">
+  <link rel="icon" href="/web/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <section class="ask" aria-labelledby="q">
+      <h1 id="q">ยาในมือคือยาอะไร?</h1>
+      <p class="lead">พิมพ์ชื่อยาที่เห็นบนกล่องหรือซอง หรือพิมพ์อาการ เช่น "ปวดหัว" "ความดัน"</p>
+      <div class="search" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#0F766E" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="#0F766E" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <label for="q-input" class="sr-only">ค้นหายา</label>
+        <input id="q-input" type="search" autocomplete="off" enterkeyhint="search"
+               placeholder="เช่น พาราเซตามอล, Amlodipine, ท้องอืด">
+        <button type="button" class="clear" id="clear" hidden>ล้าง</button>
+      </div>
+      <div class="or-line">
+        <span>อ่านชื่อยาไม่ออก?</span>
+        <a class="btn line" id="line-btn" href="#">📷 ส่งรูปยาถามใน LINE</a>
+      </div>
+      <ul class="chips" id="chips" aria-label="เลือกหมวดยา"></ul>
+    </section>
+
+    <p class="count" id="count" aria-live="polite"></p>
+    <ul class="grid" id="grid"></ul>
+    <div class="empty" id="empty" hidden>
+      <h2>ไม่พบยาที่ตรงกับคำค้น</h2>
+      <p>ลองพิมพ์ชื่อสั้นลง หรือพิมพ์ชื่อภาษาอังกฤษที่อยู่บนกล่อง ถ้ายังไม่เจอ ส่งรูปยาถามทาง LINE ได้เลย</p>
+    </div>
+  </main>
+
+  <script src="/web/app.js"></script>
+  <script>
+    chrome("home");
+    document.getElementById("line-btn").href = LINE_URL;
+
+    const input = document.getElementById("q-input");
+    const clearBtn = document.getElementById("clear");
+    const grid = document.getElementById("grid");
+    const count = document.getElementById("count");
+    const empty = document.getElementById("empty");
+    const chips = document.getElementById("chips");
+    let activeCat = new URLSearchParams(location.search).get("cat") || "";
+
+    const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");
+
+    loadData().then((data) => {
+      const hay = data.drugs.map((d) => norm([d.name_th, d.name_en, d.generic, d.what_is,
+        ...d.aliases, ...d.indications].join(" ")));
+
+      chips.innerHTML = [{ id: "", name_th: "ทั้งหมด", emoji: "" }, ...data.categories]
+        .map((c) => `<li><button type="button" data-cat="${c.id}">${c.emoji} ${esc(c.name_th)}</button></li>`)
+        .join("");
+      chips.addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        activeCat = b.dataset.cat;
+        render();
+      });
+
+      function render() {
+        const q = norm(input.value);
+        clearBtn.hidden = !q;
+        chips.querySelectorAll("button").forEach((b) =>
+          b.setAttribute("aria-pressed", String(b.dataset.cat === activeCat)));
+        const list = data.drugs.filter((d, i) =>
+          (!activeCat || d.category === activeCat) && (!q || hay[i].includes(q)));
+
+        grid.innerHTML = list.map((d) => {
+          const cat = data.cat[d.category];
+          return `<li class="tile"><a href="/drug/${encodeURIComponent(d.id)}">
+            <div class="pic">${picture(d, cat)}</div>
+            <div class="txt">
+              <h2>${esc(d.name_th)}</h2>
+              <p>${esc(d.what_is)}</p>
+              ${d.rx ? '<span class="tag rx">ยาตามแพทย์สั่ง</span>' : ""}
+            </div></a></li>`;
+        }).join("");
+        empty.hidden = list.length > 0;
+        count.textContent = q || activeCat
+          ? `พบ ${list.length} รายการ`
+          : `มีข้อมูลยาทั้งหมด ${list.length} รายการ`;
+      }
+
+      input.addEventListener("input", render);
+      clearBtn.addEventListener("click", () => { input.value = ""; render(); input.focus(); });
+      render();
+    }).catch(() => {
+      count.textContent = "โหลดข้อมูลยาไม่สำเร็จ กรุณาลองเปิดหน้านี้ใหม่อีกครั้ง";
+    });
+  </script>
+</body>
+</html>

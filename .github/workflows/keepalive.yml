@@ -1,0 +1,12 @@
+# ปลุก server บน Render (แพ็กเกจฟรีจะหลับเมื่อไม่มีคนใช้ ~15 นาที ทำให้ข้อความแรกช้า ~30 วินาที)
+# GitHub อาจเลื่อนเวลารันได้บ้าง ถ้าต้องการให้ไม่หลับเลยจริง ๆ ใช้แพ็กเกจเสียเงินของ Render
+name: keep-alive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 60 https://vismeds-bot.onrender.com/healthz

@@ -36,4 +36,13 @@
 | 2 | ปรับ prompt/ฐานข้อมูล, ทดสอบคำถามจริงจากผู้ใช้, เพิ่มยา | |
 | 3 | เก็บข้อมูล → เทรนโมเดลใหม่ (transfer learning + คลาส not_a_drug) → ประเมินด้วย `training/evaluate.py` | |
 | 4 | สแกนสดใน LIFF | |
-| 5 | Flex message, เสียงอ่าน, log/สถิติ, ทดสอบกับผู้ใช้สูงอายุจริง | |
+| 5 | Flex message, Rich Menu, OCR อ่านฉลาก, ยา 42 ตัว, เว็บใหม่ | ✅ branch feat/ux-overhaul |
+| 6 | เภสัชกรตรวจข้อมูลยา, ทดสอบกับผู้สูงอายุจริง 5-10 คน, log/สถิติ | ← ถัดไป |
+
+## E. หลังรวม branch feat/ux-overhaul
+- [ ] ให้เภสัชกรตรวจ `data/drugs.json` ทุกตัว (ตอนนี้ verified=false ทั้งหมด) โดยเฉพาะขนาดยาและข้อควรระวัง
+- [ ] push แล้ว deploy ใหม่บน Render (Dockerfile คัดลอกโฟลเดอร์ web แล้ว)
+- [ ] รัน `python -m scripts.setup_rich_menu` ครั้งเดียว เพื่อติดตั้งเมนูปุ่มใหญ่ในบัญชี LINE
+- [ ] ลองส่งรูปซองยา/กล่องยาจริงหลาย ๆ แบบ ถ้าอ่านไม่ออกบ่อย ลอง OCR_MODEL=typhoon-ocr-preview หรือ Gemini
+- [ ] เปิด GitHub Actions ให้ workflow keep-alive ทำงาน (กัน server หลับ)
+- [ ] repo `med-label-web` เดิม: เปลี่ยนหน้าแรกให้ลิงก์มาเว็บใหม่ และลบ `Git/` กับ `Git-2.49.0-64-bit.exe` (~500 MB) ออก

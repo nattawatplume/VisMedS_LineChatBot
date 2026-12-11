@@ -1,0 +1,200 @@
+/* VisMedS — เว็บสำหรับผู้สูงอายุ
+   แนวคิด: "ฉลากยาที่อ่านง่ายที่สุด" — ตัวหนังสือมีหัว (Looped) ตัวใหญ่ คอนทราสต์สูง
+   สีเดียวกับการ์ดในบอท LINE เพื่อให้รู้สึกเป็นระบบเดียวกัน */
+
+:root {
+  --teal: #0F766E;
+  --teal-deep: #115E59;
+  --teal-wash: #E6F4F1;
+  --ink: #17211F;
+  --ink-soft: #46524F;
+  --paper: #FFFFFF;
+  --ground: #F2F6F5;
+  --line: #CBD8D5;
+  --warn-bg: #FFF1C2;
+  --warn-ink: #7A3E00;
+  --rx: #B42318;
+  --rx-bg: #FDE8E7;
+
+  --fs: 20px;               /* ผู้ใช้ปรับได้: 20 / 24 / 28 */
+  --radius-lg: 22px;
+  --radius-sm: 12px;
+  --wrap: 1080px;
+}
+
+* { box-sizing: border-box; }
+html { font-size: var(--fs); }
+body {
+  margin: 0;
+  font-family: "Noto Sans Thai Looped", "Leelawadee UI", Tahoma, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+}
+img { max-width: 100%; display: block; }
+a { color: var(--teal-deep); }
+:focus-visible { outline: 4px solid #F59E0B; outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- แถบบน ---------- */
+.top {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10;
+}
+.top .wrap { display: flex; align-items: center; gap: .75rem; min-height: 4rem; }
+.brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--ink); }
+.brand img { width: 2.6rem; height: 2.6rem; border-radius: 50%; }
+.brand b { font-size: 1.25rem; font-weight: 800; letter-spacing: .01em; }
+.top nav { margin-left: auto; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.top nav a { text-decoration: none; padding: .35rem .7rem; border-radius: 999px; font-weight: 600; }
+.top nav a[aria-current="page"] { background: var(--teal-wash); }
+
+.textsize { display: inline-flex; border: 2px solid var(--teal); border-radius: 999px; overflow: hidden; }
+.textsize button {
+  font: inherit; font-weight: 800; border: 0; background: var(--paper); color: var(--teal-deep);
+  min-width: 2.6rem; min-height: 2.4rem; cursor: pointer; line-height: 1;
+}
+.textsize button + button { border-left: 2px solid var(--teal); }
+.textsize button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+.textsize .s { font-size: .8rem; } .textsize .m { font-size: 1rem; } .textsize .l { font-size: 1.25rem; }
+
+/* ---------- หน้าแรก ---------- */
+.ask { padding: 2.2rem 0 1.4rem; }
+.ask h1 { font-size: 2.2rem; line-height: 1.3; margin: 0 0 .3rem; font-weight: 800; }
+.ask p.lead { margin: 0 0 1.2rem; color: var(--ink-soft); font-size: 1.05rem; max-width: 38em; }
+
+.search { position: relative; max-width: 46rem; }
+.search input {
+  width: 100%; font: inherit; font-size: 1.2rem;
+  padding: .9rem 1rem .9rem 3.2rem; min-height: 3.6rem;
+  border: 3px solid var(--teal); border-radius: var(--radius-lg); background: var(--paper); color: var(--ink);
+}
+.search input::placeholder { color: #6B7A77; }
+.search svg { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: 1.5rem; height: 1.5rem; }
+.search .clear {
+  position: absolute; right: .5rem; top: 50%; transform: translateY(-50%);
+  font: inherit; font-weight: 600; border: 0; background: var(--teal-wash); color: var(--teal-deep);
+  border-radius: 999px; padding: .3rem .8rem; cursor: pointer;
+}
+.or-line {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: 1rem; color: var(--ink-soft);
+}
+.btn {
+  display: inline-flex; align-items: center; gap: .5rem; font: inherit; font-weight: 700;
+  text-decoration: none; border-radius: 999px; padding: .6rem 1.2rem; min-height: 3rem; cursor: pointer;
+  border: 2px solid var(--teal); background: var(--paper); color: var(--teal-deep);
+}
+.btn.solid { background: var(--teal); color: #fff; }
+.btn.line { background: #06C755; border-color: #06C755; color: #fff; }
+
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.2rem 0 .4rem; padding: 0; list-style: none; }
+.chips button {
+  font: inherit; font-weight: 600; cursor: pointer; min-height: 2.8rem;
+  padding: .35rem 1rem; border-radius: 999px; border: 2px solid var(--line); background: var(--paper); color: var(--ink);
+}
+.chips button[aria-pressed="true"] { border-color: var(--teal); background: var(--teal); color: #fff; }
+
+.count { color: var(--ink-soft); margin: .6rem 0 .8rem; min-height: 1.7em; }
+
+.grid {
+  display: grid; gap: 1rem; padding: 0; margin: 0 0 2.5rem; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+.tile a {
+  display: grid; grid-template-rows: auto 1fr; height: 100%;
+  text-decoration: none; color: var(--ink); background: var(--paper);
+  border: 2px solid var(--line); border-radius: var(--radius-lg); overflow: hidden;
+}
+.tile a:hover { border-color: var(--teal); }
+.tile .pic { aspect-ratio: 4 / 3; background: #fff; display: grid; place-items: center; border-bottom: 1px solid var(--line); }
+.tile .pic img { width: 100%; height: 100%; object-fit: contain; }
+.tile .pic .noimg { font-size: 3.2rem; }
+.tile .txt { padding: .8rem 1rem 1rem; display: flex; flex-direction: column; gap: .2rem; }
+.tile h2 { font-size: 1.15rem; line-height: 1.35; margin: 0; font-weight: 800; }
+.tile p { margin: 0; color: var(--ink-soft); font-size: .95rem; }
+.tag { display: inline-block; font-size: .8rem; font-weight: 700; border-radius: 999px; padding: .05rem .6rem; width: fit-content; }
+.tag.rx { background: var(--rx-bg); color: var(--rx); }
+.tag.cat { background: var(--teal-wash); color: var(--teal-deep); }
+
+.empty {
+  background: var(--paper); border: 2px dashed var(--line); border-radius: var(--radius-lg);
+  padding: 1.5rem; margin-bottom: 2.5rem;
+}
+.empty h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
+
+/* ---------- หน้ายา: "ฉลาก" ---------- */
+.back { display: inline-block; margin: 1.2rem 0 .8rem; font-weight: 700; text-decoration: none; }
+.label {
+  background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius-lg);
+  overflow: hidden; margin-bottom: 1.5rem;
+}
+.label-band {
+  background: var(--teal); color: #fff; padding: .55rem 1.2rem;
+  display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; font-weight: 700;
+}
+.label-band .rxnote { background: #fff; color: var(--rx); border-radius: 999px; padding: 0 .7rem; }
+.label-head { display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 30%, 300px); gap: 1.2rem; padding: 1.3rem 1.2rem; align-items: start; }
+.label-head h1 { font-size: 2.1rem; line-height: 1.25; margin: 0; font-weight: 800; }
+.label-head .generic { color: var(--ink-soft); margin: .2rem 0 .8rem; }
+.label-head .what { font-size: 1.25rem; margin: 0; }
+.label-head .pic { border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; background: #fff; }
+.label-head .pic .noimg { font-size: 4rem; display: grid; place-items: center; aspect-ratio: 1; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; padding: 0 1.2rem 1.2rem; }
+.audio-row { width: 100%; display: flex; flex-direction: column; gap: .3rem; }
+.audio-row audio { width: 100%; max-width: 30rem; }
+
+.part { border-top: 2px solid var(--ink); padding: 1.1rem 1.2rem 1.2rem; }
+.part h2 { font-size: 1.35rem; margin: 0 0 .4rem; font-weight: 800; display: flex; gap: .5rem; align-items: center; }
+.part ul { margin: 0; padding-left: 1.3rem; }
+.part li { margin: .25rem 0; max-width: 40em; }
+.part.how li { font-size: 1.15rem; font-weight: 600; }
+.part.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.part.warn li { font-weight: 600; }
+.part.rx-only { background: var(--rx-bg); color: var(--rx); font-weight: 700; }
+
+.note { color: var(--ink-soft); font-size: .9rem; margin: 0 0 2rem; max-width: 46em; }
+.related h2 { font-size: 1.3rem; }
+
+/* ---------- เกี่ยวกับ ---------- */
+.prose { background: var(--paper); border-radius: var(--radius-lg); border: 2px solid var(--line); padding: 1.4rem 1.4rem .6rem; margin: 1.5rem 0 2rem; }
+.prose h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 .6rem; }
+.prose h2 { font-size: 1.35rem; margin: 1.4rem 0 .4rem; }
+.prose p, .prose li { max-width: 40em; }
+.steps { counter-reset: s; list-style: none; padding: 0; }
+.steps li { counter-increment: s; position: relative; padding-left: 3rem; margin: .8rem 0; min-height: 2.2rem; }
+.steps li::before {
+  content: counter(s); position: absolute; left: 0; top: 0; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  background: var(--teal); color: #fff; font-weight: 800; display: grid; place-items: center;
+}
+
+/* ---------- ท้ายเว็บ ---------- */
+.foot { background: var(--paper); border-top: 1px solid var(--line); padding: 1.4rem 0 2rem; color: var(--ink-soft); }
+.foot .sos {
+  display: inline-flex; align-items: center; gap: .5rem; background: var(--rx); color: #fff; font-weight: 800;
+  text-decoration: none; border-radius: 999px; padding: .5rem 1.1rem; margin-bottom: .8rem;
+}
+.foot p { margin: .3rem 0; font-size: .9rem; max-width: 52em; }
+
+/* ---------- จอเล็ก ---------- */
+@media (max-width: 720px) {
+  .ask h1 { font-size: 1.75rem; }
+  .label-head { grid-template-columns: 1fr; }
+  .label-head .pic { max-width: 260px; order: -1; }
+  .label-head h1 { font-size: 1.7rem; }
+  .top nav a.hide-sm { display: none; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- พิมพ์ฉลากติดกล่องยา ---------- */
+@media print {
+  :root { --fs: 16px; }
+  .top, .foot, .back, .actions, .related, .note { display: none !important; }
+  body { background: #fff; }
+  .label { border-width: 3px; }
+  .part.warn { background: #fff; border-left: 8px solid #000; }
+}
