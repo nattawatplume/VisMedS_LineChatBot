@@ -20,21 +20,29 @@ class Drug:
     generic: str
     what_is: str
     name_en: str = ""
+    about: str = ""                      # อธิบายยาแบบเต็ม: คืออะไร ทำงานอย่างไร
     category: str = "other"
+    form: str = "tablet"                 # รูปแบบยา: tablet capsule liquid drops tube jar sachet (ใช้เลือกโมเดล 3D)
     rx: bool = False                     # ยาตามใบสั่งแพทย์ -> ไม่ให้ขนาดยาเอง
     aliases: tuple[str, ...] = ()        # ชื่อที่อาจพิมพ์บนฉลาก/ที่คนเรียก ใช้จับคู่ OCR และข้อความ
     indications: tuple[str, ...] = ()
     usage: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    avoid_if: tuple[str, ...] = ()       # ใครไม่ควรใช้ / ต้องถามก่อน
+    side_effects: tuple[str, ...] = ()   # อาการข้างเคียงที่พบบ่อย
+    see_doctor: tuple[str, ...] = ()     # อาการที่ต้องไปพบแพทย์ทันที
+    missed_dose: str = ""                # ลืมกินยาทำอย่างไร
+    storage: str = ""                    # เก็บยาอย่างไร
     image: str | None = None             # ไฟล์ใน web/images
-    audio: str | None = None             # ไฟล์ใน data/audio
+    image_credit: str | None = None      # ที่มาและสัญญาอนุญาตของรูป (ถ้าเป็นรูปจากภายนอก)
+    audio: str | None = None             # ไฟล์ใน data/audio (ถ้าไม่ระบุ ใช้ <id>.mp3 ที่สร้างจาก scripts/make_audio.py)
     model_labels: tuple[str, ...] = ()   # ชื่อคลาสของโมเดลภาพ (TFLite) ที่หมายถึงยานี้
     verified: bool = False
 
     @classmethod
     def from_dict(cls, d: dict) -> "Drug":
         d = dict(d)
-        for k in ("aliases", "indications", "usage", "warnings", "model_labels"):
+        for k in ("aliases", "indications", "usage", "warnings", "avoid_if", "side_effects", "see_doctor", "model_labels"):
             d[k] = tuple(d.get(k) or ())
         return cls(**d)
 
@@ -42,11 +50,17 @@ class Drug:
         return asdict(self)
 
 
-AUDIO_DURATIONS_MS: dict[str, int] = {
-    "sara.mp3": 18000,
-    "thatu-nam-khao.mp3": 20400,
-    "tylenol.mp3": 20000,
-}
+AUDIO_DIR = Path(__file__).resolve().parents[2] / "data" / "audio"
+_durations: dict[str, int] | None = None
+
+
+def audio_durations() -> dict[str, int]:
+    """ความยาวเสียง (มิลลิวินาที) จาก data/audio/durations.json ที่ make_audio.py เขียนไว้"""
+    global _durations
+    if _durations is None:
+        f = AUDIO_DIR / "durations.json"
+        _durations = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    return _durations
 
 
 class DrugRepository:
@@ -54,6 +68,7 @@ class DrugRepository:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
         self.disclaimer: str = raw.get("disclaimer", "")
         self.categories: list[Category] = [Category(**c) for c in raw.get("categories", [])]
+        self.forms: list[dict] = raw.get("forms", [])
         self._cat = {c.id: c for c in self.categories}
         self._drugs = {d["id"]: Drug.from_dict(d) for d in raw["drugs"]}
         self._by_label = {lbl: d for d in self._drugs.values() for lbl in d.model_labels}
@@ -72,10 +87,19 @@ class DrugRepository:
 
     # ---- URL ----
     def get_audio_info(self, drug: Drug, base_url: str) -> tuple[str, int] | None:
-        if not drug.audio:
+        name = self.audio_file(drug)
+        if not name:
             return None
-        url = f"{base_url.rstrip('/')}/static/audio/{drug.audio}"
-        return url, AUDIO_DURATIONS_MS.get(drug.audio, 18000)
+        url = f"{base_url.rstrip('/')}/static/audio/{name}"
+        return url, audio_durations().get(name, 30000)
+
+    @staticmethod
+    def audio_file(drug: Drug) -> str | None:
+        """เสียงที่สร้างใหม่ (<id>.mp3) ก่อน ถ้าไม่มีใช้ไฟล์บันทึกเดิม"""
+        for name in (f"{drug.id}.mp3", drug.audio):
+            if name and (AUDIO_DIR / name).exists():
+                return name
+        return None
 
     @staticmethod
     def image_url(drug: Drug, base_url: str) -> str:
@@ -94,7 +118,7 @@ class DrugRepository:
     def format_reply(self, drug: Drug) -> str:
         parts = [
             f"{drug.name_th}",
-            f"{drug.what_is}\n(ตัวยา: {drug.generic})",
+            f"{drug.about or drug.what_is}\n(ตัวยา: {drug.generic})",
             f"ใช้รักษา\n{self._bullets(drug.indications)}",
             f"วิธีใช้\n{self._bullets(drug.usage)}",
             f"ข้อควรระวัง\n{self._bullets(drug.warnings)}",
@@ -109,7 +133,13 @@ class DrugRepository:
         return (f"[{d.id}] {d.name_th} | ตัวยา: {d.generic} | คือ: {d.what_is}{rx}\n"
                 f"ใช้รักษา: {'; '.join(d.indications)}\n"
                 f"วิธีใช้: {'; '.join(d.usage)}\n"
-                f"ข้อควรระวัง: {'; '.join(d.warnings)}")
+                f"ข้อควรระวัง: {'; '.join(d.warnings)}"
+                + (f"\nอธิบาย: {d.about}" if d.about else "")
+                + (f"\nไม่ควรใช้/ถามก่อนถ้า: {'; '.join(d.avoid_if)}" if d.avoid_if else "")
+                + (f"\nอาการข้างเคียงที่พบบ่อย: {'; '.join(d.side_effects)}" if d.side_effects else "")
+                + (f"\nไปพบแพทย์ทันทีถ้า: {'; '.join(d.see_doctor)}" if d.see_doctor else "")
+                + (f"\nถ้าลืมกิน: {d.missed_dose}" if d.missed_dose else "")
+                + (f"\nการเก็บยา: {d.storage}" if d.storage else ""))
 
     def to_prompt_context(self, focus_ids: list[str] | None = None) -> str:
         """ยาที่เกี่ยวข้อง (focus) ใส่ข้อมูลเต็ม ที่เหลือใส่แค่ชื่อ — prompt ไม่บวมเมื่อยาเยอะขึ้น

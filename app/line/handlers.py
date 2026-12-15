@@ -52,7 +52,7 @@ def main_quick_reply() -> QuickReply:
 
 def drug_quick_reply(drug: Drug) -> QuickReply:
     items = []
-    if drug.audio:
+    if DrugRepository.audio_file(drug):
         items.append(_qr_item(PostbackAction(label="ฟังวิธีใช้", data=flex.pb(a="audio", d=drug.id),
                                              display_text="ขอฟังวิธีใช้")))
     items += [_qr_item(MessageAction(label=q, text=q)) for q in SUGGESTED_QUESTIONS[:2]]

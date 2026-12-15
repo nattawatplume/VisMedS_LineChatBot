@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ยาของฉัน — VisMedS</title>
+  <meta name="theme-color" content="#0B7A55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/web/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="my-head">
+      <h1>ยาของฉัน</h1>
+      <p>จดยาที่กินประจำไว้ที่นี่ เลือกเวลากินยาแต่ละตัว แล้วพิมพ์เป็นตารางกินยาตัวใหญ่ไปติดตู้เย็น หรือส่งให้ลูกหลานดูทาง LINE รายการนี้เก็บไว้ในเครื่องนี้เท่านั้น</p>
+    </header>
+    <div id="alerts"></div>
+    <ul class="my-list" id="list"></ul>
+    <div class="my-empty" id="empty" hidden>
+      <h2>ยังไม่มียาในรายการ</h2>
+      <p>ค้นหายาที่กินอยู่ เปิดหน้ายานั้น แล้วกดปุ่ม “เพิ่มในยาของฉัน” ยาจะมาอยู่ที่หน้านี้</p>
+      <a class="btn primary" href="/">ค้นหายาเพื่อเพิ่ม</a>
+    </div>
+    <div class="my-tools" id="tools" hidden>
+      <button class="btn primary" type="button" id="print"></button>
+      <a class="btn line" id="share" href="#" target="_blank" rel="noopener"></a>
+      <a class="btn" href="/">เพิ่มยาอีก</a>
+    </div>
+    <section class="sheet" id="sheet" aria-hidden="true"></section>
+  </main>
+
+  <script src="/web/app.js"></script>
+  <script>
+    chrome("my");
+    const TIMES = [["morning", "เช้า"], ["noon", "กลางวัน"], ["evening", "เย็น"], ["bed", "ก่อนนอน"]];
+    const MEALS = [["before", "ก่อนอาหาร"], ["after", "หลังอาหาร"], ["with", "พร้อมอาหาร"], ["any", "เมื่อมีอาการ"]];
+    const $ = (id) => document.getElementById(id);
+    $("print").innerHTML = `${icon("print")} พิมพ์ตารางกินยา`;
+    $("share").innerHTML = `${icon("chat")} ส่งรายการให้ลูกหลานทาง LINE`;
+
+    /* ข้อสังเกตเมื่อมียาซ้ำซ้อนหรือเสริมฤทธิ์กัน (ไม่ใช่คำวินิจฉัย ให้ถามเภสัชกร) */
+    const RULES = [
+      { ids: ["paracetamol", "decolgen", "orphenadrine-para"], min: 2,
+        text: "มีพาราเซตามอลอยู่ในยามากกว่าหนึ่งตัว ถ้ากินพร้อมกันอาจได้ยาเกินขนาดและทำร้ายตับ ให้กินแค่ตัวเดียว หรือถามเภสัชกรก่อน" },
+      { ids: ["chlorpheniramine", "decolgen", "dimenhydrinate", "alprazolam", "amitriptyline", "gabapentin", "orphenadrine-para"], min: 2,
+        text: "ยาเหล่านี้ทำให้ง่วงทั้งคู่ ถ้าใช้ร่วมกันจะง่วงและเวียนหัวมากขึ้น ระวังการหกล้ม ไม่ควรขับรถ" },
+      { ids: ["simvastatin", "atorvastatin"], min: 2, text: "มียาลดไขมันกลุ่มเดียวกันสองตัว ปกติแพทย์สั่งแค่ตัวเดียว ให้ถามแพทย์หรือเภสัชกรว่าต้องกินทั้งสองตัวจริงไหม" },
+      { ids: ["aspirin-81", "ibuprofen"], min: 2, text: "ไอบูโพรเฟนอาจทำให้แอสไพรินป้องกันหัวใจได้ผลน้อยลง และเพิ่มโอกาสเลือดออกในกระเพาะ ให้ถามเภสัชกรก่อนกินร่วมกัน" },
+      { ids: ["losartan", "enalapril"], min: 2, text: "มียาลดความดันที่ออกฤทธิ์คล้ายกันสองตัว ให้ถามแพทย์ว่าตั้งใจให้กินคู่กันหรือไม่" },
+    ];
+
+    loadData().then((data) => {
+      const byId = Object.fromEntries(data.drugs.map((d) => [d.id, d]));
+      const short = (d) => d.name_th.replace(/\s*\(.*\)$/, "");
+
+      function render() {
+        const my = My.all().filter((m) => byId[m.id]);
+        $("empty").hidden = my.length > 0;
+        $("tools").hidden = my.length === 0;
+        const ids = new Set(my.map((m) => m.id));
+        $("alerts").innerHTML = RULES.map((r) => ({ r, hit: r.ids.filter((x) => ids.has(x)) })).filter((x) => x.hit.length >= x.r.min)
+          .map(({ r, hit }) => `<p class="rx-note" style="margin:0 0 1rem">${icon("alert")}<span>${esc(hit.map((x) => short(byId[x])).join(" กับ "))}: ${esc(r.text)}</span></p>`).join("");
+
+        $("list").innerHTML = my.map((m) => {
+          const d = byId[m.id];
+          return `<li class="med" data-id="${esc(m.id)}" style="--band:${CAT_COLOR[d.category]}">
+            <div class="pic">${d.image ? `<img src="/web/images/${esc(d.image)}" alt="">` : formIcon(d.form)}</div>
+            <div>
+              <h2><a href="/drug/${encodeURIComponent(d.id)}">${esc(d.name_th)}</a></h2>
+              <p class="what">${esc(d.what_is)}</p>
+              <fieldset><legend>กินเวลาไหนบ้าง (เลือกได้หลายเวลา)</legend><div class="times">
+                ${TIMES.map(([k, t]) => `<label><input type="checkbox" name="t" value="${k}" ${m.times.includes(k) ? "checked" : ""}>${t}</label>`).join("")}
+              </div></fieldset>
+              <fieldset><legend>กินอย่างไร</legend><div class="times">
+                ${MEALS.map(([k, t]) => `<label><input type="radio" name="meal-${esc(m.id)}" value="${k}" ${m.meal === k ? "checked" : ""}>${t}</label>`).join("")}
+              </div></fieldset>
+              <div class="row">
+                <input type="text" name="note" value="${esc(m.note)}" placeholder="จดเพิ่ม เช่น ครั้งละ 1 เม็ด" aria-label="บันทึกเพิ่มเติมสำหรับ ${esc(short(d))}">
+                <button type="button" class="remove">เอาออกจากรายการ</button>
+              </div>
+            </div></li>`;
+        }).join("");
+
+        // ข้อความสำหรับส่ง LINE
+        const lines = my.map((m) => {
+          const d = byId[m.id];
+          const t = TIMES.filter(([k]) => m.times.includes(k)).map(([, v]) => v).join(" ");
+          const meal = MEALS.find(([k]) => k === m.meal)?.[1] || "";
+          return `- ${short(d)}${t ? ` : ${t}` : ""}${meal ? ` ${meal}` : ""}${m.note ? ` (${m.note})` : ""}`;
+        });
+        $("share").href = `https://line.me/R/share?text=${encodeURIComponent(["รายการยาที่กินอยู่", ...lines, "", "จาก VisMedS"].join("\n"))}`;
+
+        // ตารางสำหรับพิมพ์
+        const dot = (on) => `<td class="tick">${on ? "●" : ""}</td>`;
+        $("sheet").innerHTML = `<h1>ตารางกินยา</h1><p>ชื่อ ..................................................... วันที่พิมพ์ ${new Date().toLocaleDateString("th-TH", { dateStyle: "long" })}</p>
+          <table><thead><tr><th>ยา</th><th>วิธีกิน</th>${TIMES.map(([, t]) => `<th>${t}</th>`).join("")}</tr></thead><tbody>
+          ${my.map((m) => { const d = byId[m.id];
+            return `<tr><td><b>${esc(short(d))}</b><br>${esc(d.what_is)}</td><td>${esc(MEALS.find(([k]) => k === m.meal)?.[1] || "")}${m.note ? `<br>${esc(m.note)}` : ""}</td>
+              ${TIMES.map(([k]) => dot(m.times.includes(k))).join("")}</tr>`; }).join("")}
+          </tbody></table>
+          <p>ลืมกินยา: ห้ามกินสองเท่าเพื่อชดเชย ไม่แน่ใจให้ถามเภสัชกร | ฉุกเฉิน โทร 1669</p>`;
+      }
+      render();
+
+      $("list").addEventListener("change", (e) => {
+        const li = e.target.closest(".med"); if (!li) return;
+        const id = li.dataset.id;
+        if (e.target.name === "t") My.update(id, { times: [...li.querySelectorAll('input[name="t"]:checked')].map((x) => x.value) });
+        else if (e.target.name.startsWith("meal-")) My.update(id, { meal: e.target.value });
+        else if (e.target.name === "note") My.update(id, { note: e.target.value.trim() });
+        render();
+      });
+      $("list").addEventListener("click", (e) => {
+        const btn = e.target.closest(".remove"); if (!btn) return;
+        const li = btn.closest(".med"), id = li.dataset.id, keep = My.all();
+        const done = () => { My.remove(id); render(); toast(`เอา ${esc(short(byId[id]))} ออกแล้ว <a href="#" id="undo">เอากลับมา</a>`);
+          document.getElementById("undo")?.addEventListener("click", (ev) => { ev.preventDefault(); My.save(keep); render(); document.querySelector(".toast").classList.remove("on"); }); };
+        if (reduceMotion || !li.animate) return done();
+        li.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(40px)" }], { duration: 260, easing: "ease-in" }).finished.then(done);
+      });
+      $("print").addEventListener("click", () => window.print());
+    }).catch(() => { $("alerts").innerHTML = `<p class="rx-note">${icon("alert")}<span>โหลดข้อมูลยาไม่สำเร็จ ตรวจอินเทอร์เน็ต แล้วเปิดหน้านี้ใหม่อีกครั้ง</span></p>`; });
+  </script>
+</body>
+</html>

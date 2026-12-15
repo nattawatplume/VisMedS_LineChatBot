@@ -2,6 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from linebot.v3 import WebhookParser
@@ -51,6 +52,7 @@ async def lifespan(app: FastAPI):
 s = get_settings()
 app = FastAPI(title="VisMedS", lifespan=lifespan)
 app.include_router(router)
+app.add_middleware(GZipMiddleware, minimum_size=800)
 
 # ให้บริการไฟล์เสียงสำหรับ LINE Audio Message
 audio_path = s.drugs_path.parent / "audio"
@@ -68,7 +70,9 @@ async def api_drugs():
     return {
         "disclaimer": web_drugs.disclaimer,
         "categories": [c.__dict__ for c in web_drugs.categories],
-        "drugs": [d.to_dict() for d in web_drugs.all()],
+        "forms": web_drugs.forms,
+        # voice = ไฟล์เสียงที่ใช้จริง (เสียงที่สร้างใหม่ก่อน ถ้าไม่มีใช้ไฟล์บันทึกเดิม)
+        "drugs": [{**d.to_dict(), "voice": web_drugs.audio_file(d)} for d in web_drugs.all()],
     }
 
 
@@ -87,6 +91,22 @@ async def web_drug(drug_id: str):
 @app.get("/about", include_in_schema=False)
 async def web_about():
     return FileResponse(WEB / "about.html")
+
+
+@app.get("/my", include_in_schema=False)
+async def web_my():
+    return FileResponse(WEB / "my.html")
+
+
+# service worker ต้องอยู่ที่ราก จึงคุมได้ทุกหน้า (ใช้เปิดหน้าเว็บที่เคยเปิดแล้วได้แม้ไม่มีเน็ต)
+@app.get("/sw.js", include_in_schema=False)
+async def web_sw():
+    return FileResponse(WEB / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+async def web_manifest():
+    return FileResponse(WEB / "manifest.webmanifest", media_type="application/manifest+json")
 
 
 @app.get("/healthz")

@@ -87,12 +87,19 @@ def drug_card(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
          "contents": [_text("ข้อควรระวัง", "lg", weight="bold", color=WARN_INK),
                       *[_text(f"• {w}", "md", color=WARN_INK) for w in drug.warnings]]},
     ]
+    if drug.about:
+        body.insert(4, _text(drug.about, "md", margin="md"))
+    if drug.see_doctor:
+        body.append({"type": "box", "layout": "vertical", "margin": "lg", "paddingAll": "lg",
+                     "backgroundColor": RX_BG, "cornerRadius": "lg", "spacing": "sm",
+                     "contents": [_text("ไปพบแพทย์ทันที ถ้ามีอาการเหล่านี้", "lg", weight="bold", color=RX_INK),
+                                  *[_text(f"• {w}", "md", color=RX_INK) for w in drug.see_doctor]]})
     if not drug.verified:
         body.append(_text("ข้อมูลนี้อยู่ระหว่างรอเภสัชกรตรวจสอบ", "xs", color=MUTED, margin="lg"))
     body.append(_text(repo.disclaimer, "xs", color=MUTED, margin="sm"))
 
     footer = []
-    if drug.audio:
+    if repo.audio_file(drug):
         footer.append(_button("ฟังวิธีใช้", _postback(pb(a="audio", d=drug.id), "ขอฟังวิธีใช้")))
     footer.append(_button("ดูแบบตัวใหญ่บนเว็บ", _uri(repo.page_url(drug, base_url)),
                           "primary" if not footer else "secondary"))

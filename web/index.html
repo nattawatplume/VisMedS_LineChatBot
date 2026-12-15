@@ -3,56 +3,78 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VisMedS — ซองยาตัวเล็ก อ่านไม่ออก</title>
-  <meta name="description" content="ค้นหาข้อมูลยา อ่านง่าย ตัวใหญ่ ฟังได้ สำหรับผู้สูงอายุและทุกคน">
+  <title>VisMedS — ยาในมือคุณ คือยาอะไร</title>
+  <meta name="description" content="ค้นหาข้อมูลยา ตัวหนังสือใหญ่ ฟังเสียงอ่านได้ ดูยาเป็นภาพ 3 มิติ และจดรายการยาของตัวเองไว้พิมพ์ติดตู้เย็น">
+  <meta name="theme-color" content="#0B7A55">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/web/images/logo.png">
+  <link rel="apple-touch-icon" href="/web/images/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;600;700;800&family=Trirong:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/style.css">
+  <link rel="modulepreload" href="/web/med3d.js">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
 </head>
 <body>
   <main>
     <div class="wrap">
       <section class="hero" aria-labelledby="h">
         <div>
-          <h1 id="h"><span class="nb">ซองยาตัวเล็ก</span> <span class="nb">อ่านไม่ออก</span> <span class="nb">ให้เราช่วยอ่าน</span></h1>
-          <p class="lead">พิมพ์ชื่อยาที่เห็นบนซองหรือกล่อง หรือพิมพ์อาการ แล้วอ่านข้อมูลแบบตัวใหญ่ หรือกดให้อ่านออกเสียงก็ได้</p>
-          <div class="search" role="search">
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-            <label for="q-input" class="sr-only">ค้นหายา</label>
-            <input id="q-input" type="search" autocomplete="off" enterkeyhint="search"
-                   placeholder="พิมพ์ชื่อยา หรืออาการ">
-            <button type="button" class="clear" id="clear" hidden>ล้าง</button>
+          <h1 id="h" class="load-in"><span class="nb">ยาในมือคุณ</span> <span class="nb">คือยาอะไร</span></h1>
+          <p class="lead load-in d1">พิมพ์ชื่อที่เห็นบนกล่องหรือซองยา แล้วอ่านว่ายานี้ใช้ทำอะไร กินอย่างไร และต้องระวังอะไร ตัวหนังสือใหญ่ และกดฟังเสียงอ่านได้</p>
+
+          <div class="search load-in d2" role="search" id="q-field">
+            <span class="start-here" id="start-here">เริ่มตรงนี้</span>
+            <label for="q-input">พิมพ์ชื่อยา หรืออาการที่เป็น</label>
+            <div class="field">
+              <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+              <input id="q-input" type="search" autocomplete="off" enterkeyhint="search" placeholder="เช่น พาราเซตามอล หรือ ปวดหัว">
+              <button type="button" class="clear" id="clear" hidden>ล้างคำค้น</button>
+            </div>
+            <div class="suggest" id="suggest"><b>ลองกด</b></div>
           </div>
-          <div class="alt">
-            <span>อ่านชื่อบนซองไม่ออกเลย?</span>
-            <a class="btn line" id="line-btn" href="#"></a>
+
+          <div class="forms load-in d3" id="forms">
+            <h2>อ่านชื่อไม่ออก? เลือกจากหน้าตายาที่ถืออยู่</h2>
+            <ul id="form-list" aria-label="รูปแบบยา"></ul>
           </div>
         </div>
 
-        <div class="stage" id="stage">
-          <div class="sachet" id="sachet" aria-hidden="true">
-            <div class="face" id="face"></div>
-            <div class="lensbox" id="lensbox" style="position:absolute;left:0;top:0;pointer-events:none">
-              <div class="lens" id="lens"><div class="zoom" id="zoom"></div></div>
-              <div class="lens-handle" id="handle"></div>
-            </div>
+        <div class="visual">
+          <div class="stage" id="stage">
+            <img class="fallback" src="/web/images/logo.png" alt="">
+            <div class="tag-now"><span id="box-kind">ภาพจำลองยา</span><span id="box-status">ยังไม่ได้เลือกยา</span></div>
+            <span class="hint" id="box-hint"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"></svg>ลากเพื่อหมุนดูรอบด้าน</span>
+            <a class="btn primary open" id="box-open" href="#" hidden>เปิดข้อมูลยานี้</a>
           </div>
-          <p class="stage-cap"><span id="hint">เลื่อนเมาส์บนซองยาเพื่อส่องดู</span><a id="sample-link" href="#"></a></p>
+          <p class="sim-note">ภาพจำลองตามรูปแบบยา ฉลากเขียนจากข้อมูลยา ยาจริงอาจเป็นยี่ห้ออื่นและหน้าตาต่างไป</p>
         </div>
+      </section>
+
+      <section class="line-strip" id="line-strip" aria-labelledby="ls-h">
+        <span class="ico" id="ls-ico"></span>
+        <div><h2 id="ls-h">ไม่รู้ชื่อยาเลย ถ่ายรูปส่งมาได้</h2>
+          <p>ส่งรูปกล่อง ซอง หรือแผงยาในแชต LINE ระบบจะอ่านชื่อบนฉลาก แล้วถามยืนยันกับคุณก่อนตอบทุกครั้ง</p></div>
+        <a class="btn line" id="p-line" href="#">เปิด LINE ส่งรูปยา</a>
       </section>
     </div>
 
-    <section class="shelf" aria-labelledby="shelf-h">
+    <section class="shelf" id="shelf" aria-labelledby="shelf-h">
       <div class="wrap">
-        <h2 id="shelf-h">ยาที่มีข้อมูลในระบบ</h2>
-        <ul class="chips" id="chips" aria-label="เลือกหมวดยา"></ul>
+        <h2 id="shelf-h">เลือกตามอาการ</h2>
+        <p class="how">กดหมวดที่ตรงกับอาการ รายการยาด้านล่างจะเปลี่ยนตาม แล้วกดที่ยาเพื่ออ่านข้อมูลเต็ม</p>
+        <ul class="chips" id="chips" aria-label="หมวดยา"></ul>
         <p class="count" id="count" aria-live="polite"></p>
         <ul class="grid" id="grid"></ul>
         <div class="empty" id="empty" hidden>
-          <h3>ยังไม่มียาที่ตรงกับคำค้นนี้</h3>
-          <p>ลองพิมพ์ให้สั้นลง หรือพิมพ์ชื่อภาษาอังกฤษที่อยู่บนกล่อง ถ้ายังไม่เจอ ส่งรูปยามาถามทาง LINE ได้</p>
+          <h3>ยังไม่มียาที่ตรงกับคำนี้</h3>
+          <p>ลองพิมพ์ให้สั้นลง พิมพ์ชื่อภาษาอังกฤษที่อยู่บนกล่อง หรือส่งรูปยามาถามทาง LINE</p>
+          <a class="btn line" id="empty-line" href="#"></a>
         </div>
       </div>
     </section>
@@ -61,165 +83,135 @@
   <script src="/web/app.js"></script>
   <script>
     chrome("home");
-    const lineBtn = document.getElementById("line-btn");
-    lineBtn.href = LINE_URL;
-    lineBtn.innerHTML = `${icon("camera")} ส่งรูปยาถามใน LINE`;
+    document.getElementById("ls-ico").innerHTML = icon("camera");
+    document.querySelector("#box-hint svg").outerHTML = icon("hand");
+    for (const id of ["p-line", "empty-line"]) document.getElementById(id).href = LINE_URL;
+    document.getElementById("empty-line").innerHTML = `${icon("camera")} ส่งรูปยาใน LINE`;
 
-    /* ================= ซองยา + แว่นขยาย ================= */
-    const SAMPLES = [
-      { id: "amlodipine", drug: "AMLODIPINE 5 MG", th: "แอมโลดิปีน 5 มก.", how: "รับประทานครั้งละ 1 เม็ด วันละ 1 ครั้ง", on: [0],
-        warn: "ห้ามหยุดยาเอง", qty: "30 เม็ด" },
-      { id: "metformin", drug: "METFORMIN 500 MG", th: "เมทฟอร์มิน 500 มก.", how: "รับประทานครั้งละ 1 เม็ด วันละ 2 ครั้ง พร้อมอาหาร", on: [0, 2],
-        warn: "อาจท้องเสียช่วงแรก", qty: "60 เม็ด" },
-      { id: "simvastatin", drug: "SIMVASTATIN 20 MG", th: "ซิมวาสแตติน 20 มก.", how: "รับประทานครั้งละ 1 เม็ด วันละ 1 ครั้ง", on: [3],
-        warn: "ปวดกล้ามเนื้อมากผิดปกติ ให้พบแพทย์", qty: "30 เม็ด" },
-    ];
-    const S = SAMPLES[Math.floor(Math.random() * SAMPLES.length)];
-    const times = ["เช้า", "กลางวัน", "เย็น", "ก่อนนอน"];
-    const face = document.getElementById("face");
-    face.innerHTML = `
-      <div class="hosp"><span>โรงพยาบาลส่งเสริมสุขภาพ</span><span>ห้องยา 2</span></div>
-      <div class="who">ชื่อ คุณสมศรี ใจดี &nbsp; HN 6612-0453 &nbsp; วันที่ 11/12/69</div>
-      <div class="drug"><span id="drug-line">${S.drug}</span></div>
-      <div>${S.th} &nbsp; จำนวน ${S.qty}</div>
-      <div class="how"><span id="how-line">${S.how}</span></div>
-      <div class="times">${times.map((t, i) => `<span class="${S.on.includes(i) ? "on" : ""}">${t}</span>`).join("")}</div>
-      <div class="warnbar">${S.warn}</div>
-      <div class="fine">เก็บในที่แห้ง พ้นแสงแดด และให้พ้นมือเด็ก หากมีอาการผิดปกติหลังใช้ยา ให้หยุดยาและปรึกษาแพทย์หรือเภสัชกร
-        ยานี้สำหรับผู้ป่วยรายนี้เท่านั้น ห้ามแบ่งให้ผู้อื่น โทร. 0-0000-0000 ต่อ 214</div>`;
-    const sample = document.getElementById("sample-link");
-    sample.href = `/drug/${S.id}`;
-    sample.textContent = `เปิดข้อมูลยา ${S.th.split(" ")[0]}`;
-
-    const sachet = document.getElementById("sachet");
-    const lensbox = document.getElementById("lensbox");
-    const lens = document.getElementById("lens");
-    const zoom = document.getElementById("zoom");
-    const handle = document.getElementById("handle");
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ANGLE = -2.2 * Math.PI / 180;          // ซองเอียงเท่ากับใน CSS
-    const K = 2.7;                                // กำลังขยาย
-    let R = 90, cur = { x: 0, y: 0 }, target = { x: 0, y: 0 }, auto = !reduce, ready = false;
-
-    function build() {
-      R = Math.round(Math.min(95, Math.max(62, sachet.offsetWidth * 0.19)));
-      lens.style.width = lens.style.height = `${2 * R}px`;
-      handle.style.left = `${R * 1.62}px`; handle.style.top = `${R * 1.62}px`;
-      handle.style.transform = "rotate(-45deg)";
-      zoom.innerHTML = "";
-      const copy = face.cloneNode(true);
-      copy.removeAttribute("id");
-      copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
-      copy.style.width = `${face.offsetWidth}px`;
-      zoom.append(copy);
-    }
-    // ตำแหน่งตัวหนังสือจริงของบรรทัด (span อยู่ในซอง ซึ่งเป็น offsetParent)
-    const span = (el) => ({ l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, y: el.offsetTop + el.offsetHeight / 2 });
-    function anchor(el) { const s = span(el); return { x: Math.max((s.l + s.r) / 2, R + 6), y: s.y }; }
-    function draw() {
-      lensbox.style.transform = `translate(${cur.x - R}px, ${cur.y - R}px)`;
-      zoom.style.transform =
-        `translate(${R - (cur.x - face.offsetLeft) * K}px, ${R - (cur.y - face.offsetTop) * K}px) scale(${K})`;
-    }
-    function tick() {
-      const f = auto ? 1 : 0.2;                   // ตามเมาส์แบบหน่วงนิด ๆ ให้รู้สึกเหมือนถือแว่นจริง
-      cur.x += (target.x - cur.x) * f; cur.y += (target.y - cur.y) * f;
-      draw();
-      requestAnimationFrame(tick);
-    }
-    function toLocal(e) {   // พิกัดเมาส์ -> พิกัดในซองที่เอียงอยู่
-      const r = sachet.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      const c = Math.cos(-ANGLE), s = Math.sin(-ANGLE);
-      return { x: dx * c - dy * s + sachet.offsetWidth / 2, y: dx * s + dy * c + sachet.offsetHeight / 2 };
-    }
-    function sweep() {      // ครั้งเดียวตอนเปิดหน้า: แว่นกวาดอ่านชื่อยา แล้วลงไปที่วิธีใช้ แล้วกลับมาหยุดที่ชื่อยา
-      const d = document.getElementById("drug-line"), h = document.getElementById("how-line");
-      const a = span(d), b = span(h), m = R / K * .7;   // m: ให้ขอบแว่นเลยตัวหนังสือออกไปเล็กน้อย
-      const pts = [{ x: a.l + m, y: a.y }, { x: a.r - m, y: a.y }, { x: b.r - m, y: b.y }, { x: b.l + m, y: b.y }, anchor(d)];
-      const seg = 1100, start = performance.now();
-      const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      cur = { ...pts[0] }; target = { ...pts[0] };
-      (function step(now) {
-        if (!auto) return;
-        const t = (now - start) / seg, i = Math.min(Math.floor(t), pts.length - 2), k = ease(Math.min(t - i, 1));
-        target.x = pts[i].x + (pts[i + 1].x - pts[i].x) * k;
-        target.y = pts[i].y + (pts[i + 1].y - pts[i].y) * k;
-        if (t < pts.length - 1) requestAnimationFrame(step); else auto = false;
-      })(start);
-    }
-    function start() {
-      build();
-      const a = anchor(document.getElementById("drug-line"));
-      cur = { ...a }; target = { ...a };
-      if (!ready) { ready = true; requestAnimationFrame(tick); }
-      if (auto) {
-        new IntersectionObserver((ents, obs) => {
-          if (ents[0].isIntersecting) { obs.disconnect(); setTimeout(sweep, 350); }
-        }, { threshold: .5 }).observe(sachet);
-      }
-    }
-    sachet.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      auto = false; target = toLocal(e);
-    });
-    sachet.addEventListener("pointerdown", (e) => { auto = false; target = toLocal(e); });
-    if (matchMedia("(hover: none)").matches) document.getElementById("hint").textContent = "แตะบนซองยาเพื่อส่องดู";
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
-    addEventListener("resize", () => { build(); draw(); });
-
-    /* ================= ค้นหา + รายการยา ================= */
-    const input = document.getElementById("q-input");
-    const clearBtn = document.getElementById("clear");
-    const grid = document.getElementById("grid");
-    const count = document.getElementById("count");
-    const empty = document.getElementById("empty");
-    const chips = document.getElementById("chips");
-    let activeCat = new URLSearchParams(location.search).get("cat") || "";
+    const $ = (id) => document.getElementById(id);
+    const input = $("q-input"), clearBtn = $("clear"), grid = $("grid"), count = $("count"), empty = $("empty"), chips = $("chips");
+    if (localStorage.getItem("vismeds-searched")) $("start-here").classList.add("gone");
     const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");
-    const withTransition = (fn) =>
-      (document.startViewTransition && !reduce) ? document.startViewTransition(fn) : fn();
+    const smooth = reduceMotion ? "auto" : "smooth";
+    const withVT = (fn) => {
+      if (!document.startViewTransition || reduceMotion) return fn();
+      const t = document.startViewTransition(fn);
+      t.ready.catch(() => {}); t.finished.catch(() => {});   // ถูกขัดจังหวะ (เช่นกดเปลี่ยนหน้า) ไม่ใช่ข้อผิดพลาด
+    };
+    const params = new URLSearchParams(location.search);
+    let activeCat = params.get("cat") || "", activeForm = params.get("form") || "";
+    let stage = null, boxDrug = null;
 
     loadData().then((data) => {
-      const hay = data.drugs.map((d) => norm([d.name_th, d.name_en, d.generic, d.what_is,
-        ...d.aliases, ...d.indications].join(" ")));
+      const rows = data.drugs.map((d) => ({ d, name: norm(d.name_th + d.name_en + d.generic), alias: norm(d.aliases.join(" ")),
+        rest: norm([d.what_is, d.about, ...d.indications].join(" ")) }));
+      const score = (r, q) => r.name.startsWith(q) ? 4 : r.name.includes(q) ? 3 : r.alias.includes(q) ? 2 : r.rest.includes(q) ? 1 : 0;
+      const formName = Object.fromEntries((data.forms || []).map((f) => [f.id, f.name_th]));
 
-      chips.innerHTML = [{ id: "", name_th: "ทั้งหมด" }, ...data.categories].map((c) =>
-        `<li><button type="button" data-cat="${c.id}">${c.id ? catIcon(c.id) : ""}${esc(c.name_th)}</button></li>`).join("");
-      chips.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        activeCat = b.dataset.cat;
-        withTransition(render);
-      });
-
-      function render() {
-        const q = norm(input.value);
-        clearBtn.hidden = !q;
-        chips.querySelectorAll("button").forEach((b) =>
-          b.setAttribute("aria-pressed", String(b.dataset.cat === activeCat)));
-        const list = data.drugs.filter((d, i) =>
-          (!activeCat || d.category === activeCat) && (!q || hay[i].includes(q)));
-        grid.innerHTML = list.map((d) => `
-          <li class="tile" style="view-transition-name: tile-${esc(d.id)}"><a href="/drug/${encodeURIComponent(d.id)}">
-            <div class="pic">${picture(d)}</div>
-            <div class="txt">
-              <h3>${esc(d.name_th)}</h3>
-              <p>${esc(d.what_is)}</p>
-              ${d.rx ? '<span class="tag rx">ยาตามแพทย์สั่ง</span>' : ""}
-            </div></a></li>`).join("");
-        empty.hidden = list.length > 0;
-        count.textContent = q || activeCat ? `เจอ ${list.length} รายการ` : `ทั้งหมด ${list.length} รายการ`;
+      for (const w of ["พาราเซตามอล", "ความดัน", "ท้องอืด", "แก้แพ้", "ปวดหัว"]) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = w;
+        b.addEventListener("click", () => { input.value = w; update(true); });
+        $("suggest").append(b);
       }
 
-      let timer;
-      input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => withTransition(render), 140); });
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") document.getElementById("shelf-h").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      // เลือกตามหน้าตายา: คนที่อ่านชื่อไม่ออกก็ยังเริ่มได้
+      $("form-list").innerHTML = (data.forms || []).map((f) => `<li><button type="button" data-form="${f.id}" aria-pressed="false">
+        ${formIcon(f.id)}<span>${esc(f.name_th)}</span></button></li>`).join("");
+      $("form-list").addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        activeForm = activeForm === b.dataset.form ? "" : b.dataset.form;
+        withVT(render);
+        if (activeForm) setTimeout(() => $("shelf").scrollIntoView({ behavior: smooth }), reduceMotion ? 0 : 650);
       });
-      clearBtn.addEventListener("click", () => { input.value = ""; withTransition(render); input.focus(); });
+
+      chips.innerHTML = [{ id: "", name_th: "ทั้งหมด" }, ...data.categories].map((c) =>
+        `<li><button type="button" data-cat="${c.id}">${c.id ? catIcon(c.id) : icon("list")}${esc(c.name_th)}</button></li>`).join("");
+      chips.addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        activeCat = b.dataset.cat; withVT(render);
+      });
+      count.addEventListener("click", (e) => {
+        if (e.target.closest("[data-clear-form]")) { activeForm = ""; withVT(render); }
+      });
+
+      function results() {
+        const q = norm(input.value);
+        return rows.filter((r) => (!activeCat || r.d.category === activeCat) && (!activeForm || r.d.form === activeForm))
+          .map((r) => ({ r, s: q ? score(r, q) : 1 })).filter((x) => x.s > 0)
+          .sort((a, b) => b.s - a.s).map((x) => x.r.d);
+      }
+      function render() {
+        const q = input.value.trim();
+        clearBtn.hidden = !q;
+        chips.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === activeCat)));
+        $("form-list").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.form === activeForm)));
+        const list = results();
+        grid.innerHTML = list.map(tileHTML).join("");
+        empty.hidden = list.length > 0;
+        const where = [activeCat && `หมวด${data.cat[activeCat].name_th}`, activeForm && formName[activeForm]].filter(Boolean).join(" ที่เป็น");
+        count.innerHTML = (q ? `พบ <b>${list.length}</b> รายการที่ตรงกับ “${esc(q)}”`
+          : where ? `${esc(where)} มี <b>${list.length}</b> รายการ` : `ยาทั้งหมดในระบบ <b>${list.length}</b> รายการ`)
+          + (activeForm ? ` <button type="button" data-clear-form>ดูทุกรูปแบบ</button>` : "");
+        showOnStage(q ? list[0] : null);
+      }
+      // โมเดล 3D: ถ้าพิมพ์แล้วเจอ แสดงยาตัวที่ตรงที่สุด ถ้าเลือกหน้าตายา แสดงรูปแบบนั้น
+      function showOnStage(d) {
+        boxDrug = d || null;
+        $("box-status").textContent = d ? "ตรงกับที่พิมพ์" : activeForm ? formName[activeForm] : "ยังไม่ได้เลือกยา";
+        $("box-status").classList.toggle("live", !!d);
+        $("box-open").hidden = !d;
+        if (d) $("box-open").href = `/drug/${encodeURIComponent(d.id)}`;
+        stage?.show(d ? label3d(d, data)
+          : { form: activeForm || "tablet", name: activeForm ? formName[activeForm] : "ยาของคุณ",
+              sub: activeForm ? "เลือกยาจากรายการด้านล่าง" : "พิมพ์ชื่อยา แล้วฉลากนี้จะเปลี่ยนให้",
+              cat: "", color: "#0B7A55", rx: false, empty: true, usage: [], white: false });
+      }
+      let timer;
+      function update(now) {
+        if (!localStorage.getItem("vismeds-searched")) { localStorage.setItem("vismeds-searched", "1"); $("start-here").classList.add("gone"); }
+        clearTimeout(timer); timer = setTimeout(() => withVT(render), now ? 0 : 160);
+      }
+      input.addEventListener("input", () => update());
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") $("shelf").scrollIntoView({ behavior: smooth }); });
+      clearBtn.addEventListener("click", () => { input.value = ""; withVT(render); input.focus(); });
       render();
-    }).catch(() => { count.textContent = "โหลดข้อมูลยาไม่สำเร็จ ลองเปิดหน้านี้ใหม่อีกครั้ง"; });
+
+      // 3D โหลดหลังสุด เฉพาะตอนกล่องเข้ามาในจอ ถ้าโหลดไม่ได้ หน้าเว็บยังใช้ได้ครบ
+      const host = $("stage");
+      const go = () => Promise.all(['700 60px "Anuphan"', '500 30px "IBM Plex Sans Thai Looped"', '700 30px "IBM Plex Sans Thai Looped"'].map((f) => document.fonts.load(f)))
+        .then(() => import("/web/med3d.js"))
+        .then(({ createStage }) => {
+          stage = createStage(host, {
+            onInteract: () => $("box-hint").classList.add("gone"),
+            onTap: () => { if (boxDrug) location.href = `/drug/${encodeURIComponent(boxDrug.id)}`; else input.focus(); },
+          });
+          showOnStage(boxDrug);
+        }).catch(() => host.classList.add("no3d"));
+      const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); go(); } }, { rootMargin: "200px" });
+      io.observe(host);
+    }).catch(() => { count.textContent = "โหลดข้อมูลยาไม่สำเร็จ ตรวจอินเทอร์เน็ต แล้วเปิดหน้านี้ใหม่อีกครั้ง"; });
+
+    /* ---------- มาครั้งแรก: ถามก่อนว่าอยากให้พาชมไหม (ไม่บังคับ) ---------- */
+    const TOUR = [
+      { el: "#q-field", title: "พิมพ์ชื่อยาตรงนี้", text: "ดูชื่อที่พิมพ์บนกล่องหรือซองยา แล้วพิมพ์ลงช่องนี้ ภาษาไทยหรืออังกฤษก็ได้ ถ้าไม่รู้ชื่อยา พิมพ์อาการ เช่น ปวดหัว ก็ได้" },
+      { el: "#forms", title: "อ่านชื่อไม่ออก เลือกจากหน้าตายา", text: "ยาที่ถืออยู่เป็นแผง เป็นขวด หรือเป็นหลอด กดรูปที่ใกล้เคียงที่สุด แล้วเลือกยาจากรายการที่ขึ้นมา" },
+      { el: "#line-strip", title: "หรือถ่ายรูปส่งใน LINE", text: "กดปุ่มสีเขียว แล้วถ่ายรูปยาส่งในแชต ระบบจะอ่านชื่อยาบนฉลากให้ และถามยืนยันกับคุณก่อนทุกครั้ง" },
+      { el: "#nav-my", title: "เก็บยาที่กินประจำไว้ที่นี่", text: "ในหน้ายา กดปุ่ม “เพิ่มในยาของฉัน” แล้วเลือกเวลากินยา จากนั้นพิมพ์เป็นตารางกินยาตัวใหญ่ไปติดตู้เย็นได้" },
+      { el: "#textsize", title: "ตัวหนังสือเล็กไป กดตรงนี้", text: "กดตัว ก ที่ใหญ่ขึ้น ตัวหนังสือทั้งเว็บจะใหญ่ขึ้น และเว็บจะจำขนาดที่เลือกไว้ให้ครั้งหน้า" },
+    ];
+    const startTour = () => { document.querySelector(".tour-welcome")?.remove(); runTour(TOUR, () => localStorage.setItem("vismeds-toured", "1")); };
+    document.getElementById("tour-open").addEventListener("click", startTour);
+    if (!localStorage.getItem("vismeds-toured")) {
+      const w = document.createElement("aside");
+      w.className = "tour-welcome"; w.setAttribute("aria-labelledby", "tw-h");
+      w.innerHTML = `<h2 id="tw-h">มาครั้งแรกใช่ไหม</h2>
+        <p>ให้เราพาดูจุดสำคัญ 5 จุด ใช้เวลาไม่ถึง 1 นาที ดูซ้ำได้ทุกเมื่อจากปุ่ม “พาชม” ด้านบน</p>
+        <div class="row"><button type="button" class="btn primary" id="tw-go">พาชมเลย</button>
+        <button type="button" class="btn" id="tw-no">ไม่ต้อง ใช้เองได้</button></div>`;
+      document.body.append(w);
+      w.querySelector("#tw-go").addEventListener("click", startTour);
+      w.querySelector("#tw-no").addEventListener("click", () => { localStorage.setItem("vismeds-toured", "1"); w.remove(); });
+    }
   </script>
 </body>
 </html>

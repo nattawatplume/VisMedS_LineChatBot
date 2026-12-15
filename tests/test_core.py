@@ -202,3 +202,15 @@ def test_llm_retries_on_429():
         return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})
 
     assert asyncio.run(_llm(handler).reply([], "hi")) == "ok" and calls["n"] == 2
+
+
+def test_every_drug_has_form_storage_and_missed_dose():
+    """หน้าเว็บใช้ form เลือกโมเดล 3D และแสดงหัวข้อ ลืมกินยา / เก็บยา ทุกตัว"""
+    import json
+    from pathlib import Path
+    raw = json.loads(Path("data/drugs.json").read_text(encoding="utf-8"))
+    forms = {f["id"] for f in raw["forms"]}
+    assert forms == {"tablet", "capsule", "liquid", "drops", "tube", "jar", "sachet"}
+    for d in raw["drugs"]:
+        assert d["form"] in forms, d["id"]
+        assert d["storage"] and d["missed_dose"], d["id"]

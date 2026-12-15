@@ -4,21 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ข้อมูลยา — VisMedS</title>
+  <meta name="theme-color" content="#0B7A55">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/web/images/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;600;700;800&family=Trirong:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/style.css">
+  <link rel="modulepreload" href="/web/med3d.js">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
 </head>
 <body>
   <main class="wrap" id="main">
     <a class="back" id="back" href="/"></a>
-    <article class="label" id="label" aria-busy="true"><p class="part">กำลังโหลด…</p></article>
-    <p class="note" id="note"></p>
-    <section class="related" id="related" hidden>
-      <h2>ยาอื่นในหมวดเดียวกัน</h2>
-      <ul class="grid" id="related-grid"></ul>
-    </section>
+    <div id="page" aria-busy="true"><p>กำลังโหลดข้อมูลยา…</p></div>
   </main>
 
   <script src="/web/app.js"></script>
@@ -26,76 +29,174 @@
     chrome("drug");
     document.getElementById("back").innerHTML = `${icon("back")} กลับไปค้นหายา`;
     const id = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
-    const label = document.getElementById("label");
-    const list = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+    const page = document.getElementById("page");
+    const ul = (items) => `<ul>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
+    const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    const smooth = reduceMotion ? "auto" : "smooth";
 
     loadData().then((data) => {
       const d = data.drugs.find((x) => x.id === id);
       if (!d) {
-        label.innerHTML = `<div class="part"><h2>ไม่มีข้อมูลยานี้ในระบบ</h2><p><a href="/">กลับไปค้นหายา</a></p></div>`;
+        page.innerHTML = `<div class="sec"><h2>ไม่มีข้อมูลยานี้ในระบบ</h2><p class="body">ลองค้นหาด้วยชื่ออื่นที่อยู่บนกล่อง หรือส่งรูปยาถามทาง LINE</p><p class="body"><a class="btn primary" href="/">ไปหน้าค้นหายา</a></p></div>`;
         return;
       }
       const cat = data.cat[d.category];
       document.title = `${d.name_th} — VisMedS`;
 
-      label.innerHTML = `
-        <div class="label-meta">
-          <span class="cat">${catIcon(d.category)}${cat ? esc(cat.name_th) : "ยา"}</span>
-          ${d.rx ? '<span class="rx">ยาตามแพทย์สั่ง</span>' : ""}
-        </div>
-        <div class="label-head">
-          <div>
-            <h1>${esc(d.name_th)}</h1>
-            <p class="generic">${esc(d.generic)}</p>
-            <p class="what">${esc(d.what_is)}</p>
-          </div>
-          <div class="pic">${picture(d)}</div>
-        </div>
-        <div class="actions" id="actions"></div>
-        ${d.rx ? `<div class="rx-only">ยานี้ให้กินตามขนาดที่แพทย์สั่งบนฉลากของคุณเท่านั้น ห้ามเพิ่ม ลด หรือหยุดยาเอง</div>` : ""}
-        <section class="dose"><h2>วิธีใช้</h2>${list(d.usage)}</section>
-        <section class="sticker" aria-label="ข้อควรระวัง"><h2>ข้อควรระวัง</h2>${list(d.warnings)}</section>
-        <section class="part"><h2>ใช้รักษา</h2>${list(d.indications)}</section>`;
-      label.removeAttribute("aria-busy");
+      // เรียงตามสิ่งที่คนถือยาอยากรู้ก่อน: ใช้ทำอะไร > กินอย่างไร > ลืมกิน > ระวังอะไร > เมื่อไรต้องไปหาหมอ > เก็บยา
+      const SECS = [
+        { id: "use", t: "ยานี้ใช้รักษาอะไร", toc: "ใช้รักษาอะไร", ic: "pill", c: "#3C7D22", items: d.indications },
+        { id: "dose", t: "วิธีใช้", toc: "วิธีใช้", ic: "hand", c: "#0B7A55", items: d.usage, cls: "dose",
+          lead: d.rx ? "ขนาดยาให้ดูตามฉลากที่แพทย์หรือเภสัชกรเขียนให้คุณ" : "" },
+        { id: "missed", t: d.form === "tablet" || d.form === "capsule" ? "ถ้าลืมกินยา" : "ถ้าลืมใช้ยา", toc: "ถ้าลืม", ic: "moon", c: "#6A3FC4", text: d.missed_dose },
+        { id: "warn", t: "ข้อควรระวัง", toc: "ข้อควรระวัง", ic: "alert", c: "#F2B705", items: d.warnings, cls: "warn" },
+        { id: "avoid", t: "ใครไม่ควรใช้ หรือต้องถามก่อน", toc: "ใครไม่ควรใช้", ic: "user", c: "#C4511A", items: d.avoid_if },
+        { id: "side", t: "อาการข้างเคียงที่อาจเจอ", toc: "อาการข้างเคียง", ic: "sparkle", c: "#2F5BD3", items: d.side_effects,
+          lead: "ส่วนใหญ่ไม่รุนแรงและหายเอง ถ้าเป็นมากหรือกังวล ให้ถามเภสัชกร" },
+        { id: "urgent", t: "ไปพบแพทย์ทันที ถ้ามีอาการเหล่านี้", toc: "ต้องไปหาหมอเมื่อไร", ic: "siren", c: "#C42B2B", items: d.see_doctor, cls: "urgent wide" },
+        { id: "store", t: "เก็บยาอย่างไร", toc: "การเก็บยา", ic: "drop", c: "#00838F", text: d.storage },
+      ].filter((s) => (s.items && s.items.length) || s.text);
 
-      const actions = document.getElementById("actions");
-      if (d.audio) {
-        actions.insertAdjacentHTML("beforeend",
-          `<div class="audio-row"><span>ฟังวิธีใช้ (เสียงบันทึก)</span><audio controls preload="none" src="/static/audio/${esc(d.audio)}"></audio></div>`);
-      }
-      if (canSpeak) {
-        const b = document.createElement("button");
-        b.className = "btn solid"; b.type = "button";
-        const idle = `${icon("speaker")} อ่านให้ฟัง`;
-        b.innerHTML = idle;
-        const script = [d.name_th, d.what_is, "วิธีใช้", ...d.usage, "ข้อควรระวัง", ...d.warnings].join(" ... ");
-        const done = () => { b.classList.remove("speaking"); b.innerHTML = idle; };
-        b.addEventListener("click", () => {
-          if (speechSynthesis.speaking) { speechSynthesis.cancel(); done(); return; }
-          b.classList.add("speaking"); b.innerHTML = `${icon("speaker")} กำลังอ่าน กดเพื่อหยุด`;
-          speak(script, done);
-        });
-        actions.append(b);
-      }
-      actions.insertAdjacentHTML("beforeend", `
-        <button class="btn" type="button" id="print">${icon("print")} พิมพ์ฉลากติดกล่องยา</button>
-        <a class="btn line" href="${LINE_URL}">${icon("chat")} ถามเพิ่มใน LINE</a>`);
+      page.innerHTML = `
+        <section class="drug-hero">
+          <div class="visual">
+            <div class="stage" id="stage">
+              ${d.image ? `<img class="fallback" src="/web/images/${esc(d.image)}" alt="">
+                           <img class="photo" src="/web/images/${esc(d.image)}" alt="รูปตัวอย่าง ${esc(d.name_th)}">` : ""}
+              <div class="tag-now"><span>${formIcon(d.form).replace("<svg", '<svg style="width:1.3em;height:1.3em;vertical-align:-.3em;color:var(--green)"')} ${esc((data.forms || []).find((f) => f.id === d.form)?.name_th || "ยา")}</span></div>
+              <span class="hint" id="box-hint">${icon("hand")} ${d.form === "tablet" || d.form === "capsule" ? "ลากเพื่อหมุน ด้านหลังกล่องมีวิธีใช้" : "ลากเพื่อหมุนดูรอบด้าน"}</span>
+            </div>
+            ${d.image ? `<div class="photo-toggle" role="group" aria-label="เลือกภาพ">
+              <button type="button" data-v="3d" aria-pressed="true">ภาพจำลอง 3 มิติ</button>
+              <button type="button" data-v="photo" aria-pressed="false">รูปตัวอย่างยาจริง</button></div>` : ""}
+            <p class="sim-note">${d.image ? "รูปเป็นตัวอย่างหนึ่งยี่ห้อ " : "ภาพจำลองตามรูปแบบยา "}ยาที่คุณมีอาจหน้าตาต่างไป ให้ดูชื่อตัวยาบนฉลากเป็นหลัก</p>
+          </div>
+          <div>
+            <div class="meta"><span class="cat">${catIcon(d.category)}${esc(cat ? cat.name_th : "ยา")}</span>
+              ${d.rx ? '<span class="tag rx">ยาตามแพทย์สั่ง</span>' : '<span class="tag otc">ซื้อได้ที่ร้านยา</span>'}</div>
+            <h1>${esc(d.name_th)}</h1>
+            <p class="generic">ตัวยา: ${esc(d.generic)}</p>
+            <p class="about">${esc(d.about || d.what_is)}</p>
+            ${d.rx ? `<p class="rx-note">${icon("alert")}<span>ยานี้ให้กินตามขนาดที่แพทย์สั่งบนฉลากของคุณเท่านั้น ห้ามเพิ่ม ลด หรือหยุดยาเอง</span></p>` : ""}
+            <div class="player" id="player">
+              <button type="button" class="play" id="play" aria-label="ฟังข้อมูลยานี้">${PLAY}</button>
+              <div class="info"><b>ฟังข้อมูลยานี้<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span></b>
+                <div class="bar" id="bar" role="slider" aria-label="ตำแหน่งเสียง" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i></i></div>
+                <div class="time"><span id="t-now">0:00</span><span id="t-all">อ่านชื่อยา วิธีใช้ และข้อควรระวัง</span></div></div>
+            </div>
+            <div class="actions">
+              <button class="btn primary add-my" type="button" id="add-my"></button>
+              <button class="btn" type="button" id="print">${icon("print")} พิมพ์หน้านี้</button>
+              <a class="btn line" href="${LINE_URL}">${icon("chat")} ถามเพิ่มใน LINE</a>
+            </div>
+          </div>
+        </section>
+
+        <nav class="toc" aria-label="หัวข้อในหน้านี้"><p>กดเพื่อข้ามไปอ่าน</p><ul>
+          ${SECS.map((s) => `<li><a href="#${s.id}" style="--c:${s.c}"><span class="dot"></span>${esc(s.toc)}</a></li>`).join("")}
+        </ul></nav>
+
+        <div class="sections">
+          ${SECS.map((s) => `<section class="sec ${s.cls || ""}" id="${s.id}" aria-labelledby="${s.id}-h">
+            <h2 id="${s.id}-h"><span class="badge">${icon(s.ic)}</span>${esc(s.t)}</h2>
+            ${s.lead ? `<p class="lead-in">${esc(s.lead)}</p>` : ""}
+            ${s.items ? ul(s.items) : `<p class="body">${esc(s.text)}</p>`}
+            ${s.id === "urgent" ? `<a class="btn danger" href="tel:1669">${icon("phone")} โทร 1669 เรียกรถพยาบาล</a>` : ""}
+          </section>`).join("")}
+        </div>
+
+        <p class="note">${d.verified ? "" : "ข้อมูลยานี้อยู่ระหว่างรอเภสัชกรตรวจสอบ "}${esc(data.disclaimer)}</p>
+        <section class="related" id="related" hidden><h2>ยาอื่นในหมวดเดียวกัน</h2><ul class="grid" id="related-grid"></ul></section>`;
+      page.removeAttribute("aria-busy");
       document.getElementById("print").addEventListener("click", () => window.print());
 
-      document.getElementById("note").textContent =
-        (d.verified ? "" : "ข้อมูลยานี้รอเภสัชกรตรวจสอบ ") + data.disclaimer +
-        " รูปเป็นตัวอย่าง ยาที่คุณมีอาจเป็นยี่ห้ออื่นหรือหน้าตาต่างไป ให้ดูชื่อตัวยาบนฉลากเป็นหลัก";
+      /* ---- ยาของฉัน ---- */
+      const add = document.getElementById("add-my");
+      const paintAdd = () => {
+        const on = My.has(d.id);
+        add.classList.toggle("saved", on); add.classList.toggle("primary", !on);
+        add.innerHTML = on ? `${icon("list")} อยู่ในยาของฉันแล้ว` : `${icon("list")} เพิ่มในยาของฉัน`;
+      };
+      paintAdd();
+      add.addEventListener("click", () => {
+        if (My.has(d.id)) { location.href = "/my"; return; }
+        My.add(d.id); paintAdd(); flyToMy(add);
+        toast(`เพิ่ม ${esc(d.name_th.replace(/\s*\(.*\)$/, ""))} แล้ว <a href="/my">ตั้งเวลากินยา</a>`);
+      });
 
+      /* ---- เสียงอ่าน ---- */
+      const player = document.getElementById("player"), play = document.getElementById("play");
+      const bar = document.getElementById("bar"), fill = bar.querySelector("i");
+      const tNow = document.getElementById("t-now"), tAll = document.getElementById("t-all");
+      const setOn = (on) => { player.classList.toggle("on", on); play.innerHTML = on ? PAUSE : PLAY; play.setAttribute("aria-label", on ? "หยุดเสียง" : "ฟังข้อมูลยานี้"); };
+      const lines = [d.name_th, d.about || d.what_is, "วิธีใช้", ...d.usage, "ข้อควรระวัง", ...d.warnings];
+      const useDeviceVoice = () => {
+        if (!canSpeak) { player.hidden = true; return; }
+        tAll.textContent = "ใช้เสียงอ่านของเครื่องนี้";
+        play.onclick = () => {
+          if (speechSynthesis.speaking) { speechSynthesis.cancel(); setOn(false); return; }
+          setOn(true); speakLines(lines, () => setOn(false));
+        };
+      };
+      if (d.voice) {
+        const audio = new Audio();
+        audio.preload = "none";
+        audio.src = `/static/audio/${encodeURIComponent(d.voice)}`;
+        audio.addEventListener("loadedmetadata", () => { tAll.textContent = `ยาว ${fmt(audio.duration)} นาที`; });
+        audio.addEventListener("timeupdate", () => {
+          const p = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
+          fill.style.width = `${p}%`; bar.setAttribute("aria-valuenow", Math.round(p)); tNow.textContent = fmt(audio.currentTime);
+        });
+        audio.addEventListener("ended", () => setOn(false));
+        audio.addEventListener("pause", () => setOn(false));
+        audio.addEventListener("play", () => setOn(true));
+        audio.addEventListener("error", () => { setOn(false); useDeviceVoice(); });
+        play.onclick = () => (audio.paused ? audio.play().catch(() => {}) : audio.pause());
+        const seek = (frac) => { if (audio.duration) audio.currentTime = Math.max(0, Math.min(1, frac)) * audio.duration; };
+        bar.addEventListener("click", (e) => { const r = bar.getBoundingClientRect(); seek((e.clientX - r.left) / r.width); });
+        bar.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight") audio.currentTime += 5;
+          if (e.key === "ArrowLeft") audio.currentTime -= 5;
+        });
+      } else useDeviceVoice();
+
+      /* ---- สารบัญ: ไฮไลต์หัวข้อที่กำลังอ่าน ---- */
+      const links = [...document.querySelectorAll(".toc a")];
+      const spy = new IntersectionObserver((ents) => {
+        for (const e of ents) if (e.isIntersecting) {
+          links.forEach((a) => a.classList.toggle("on", a.hash === `#${e.target.id}`));
+          document.querySelector(".toc a.on")?.scrollIntoView({ inline: "center", block: "nearest", behavior: smooth });
+        }
+      }, { rootMargin: "-40% 0px -55% 0px" });
+      document.querySelectorAll(".sec").forEach((s) => spy.observe(s));
+      links.forEach((a) => a.addEventListener("click", (e) => {
+        e.preventDefault();
+        document.querySelector(a.hash).scrollIntoView({ behavior: smooth });
+        history.replaceState(null, "", a.hash);
+      }));
+
+      /* ---- ยาอื่นในหมวด ---- */
       const rel = data.drugs.filter((x) => x.category === d.category && x.id !== d.id).slice(0, 4);
       if (rel.length) {
         document.getElementById("related").hidden = false;
-        document.getElementById("related-grid").innerHTML = rel.map((x) => `
-          <li class="tile"><a href="/drug/${encodeURIComponent(x.id)}">
-            <div class="pic">${picture(x)}</div>
-            <div class="txt"><h3>${esc(x.name_th)}</h3><p>${esc(x.what_is)}</p></div></a></li>`).join("");
+        document.getElementById("related-grid").innerHTML = rel.map(tileHTML).join("");
       }
+
+      /* ---- ภาพจำลอง 3D / รูปจริง ---- */
+      const host = document.getElementById("stage");
+      document.querySelectorAll(".photo-toggle button").forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll(".photo-toggle button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        host.classList.toggle("show-photo", b.dataset.v === "photo");
+      }));
+      Promise.all(['700 60px "Anuphan"', '500 30px "IBM Plex Sans Thai Looped"', '700 30px "IBM Plex Sans Thai Looped"'].map((f) => document.fonts.load(f)))
+        .then(() => import("/web/med3d.js"))
+        .then(({ createStage }) => createStage(host, {
+          label: label3d(d, data),
+          onInteract: () => document.getElementById("box-hint").classList.add("gone"),
+        }))
+        .catch(() => host.classList.add("no3d"));
     }).catch(() => {
-      label.innerHTML = `<div class="part"><h2>โหลดข้อมูลไม่สำเร็จ</h2><p>ลองเปิดหน้านี้ใหม่อีกครั้ง</p></div>`;
+      page.innerHTML = `<div class="sec"><h2>โหลดข้อมูลไม่สำเร็จ</h2><p class="body">ตรวจอินเทอร์เน็ต แล้วเปิดหน้านี้ใหม่อีกครั้ง</p></div>`;
     });
   </script>
 </body>
