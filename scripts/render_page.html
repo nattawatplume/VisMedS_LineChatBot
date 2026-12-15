@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8"><title>render</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<style>body{margin:0;font:16px sans-serif} #host{position:relative;width:800px;height:600px} #log{padding:8px}</style>
+</head><body><div id="host"></div><p id="log">กำลังเตรียม…</p>
+<script src="/web/app.js"></script>
+<script type="module">
+  import { createStage } from "/web/med3d.js";
+  const log = (t) => (document.getElementById("log").textContent = t);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await Promise.all(['700 60px "Anuphan"', '500 30px "IBM Plex Sans Thai Looped"', '700 30px "IBM Plex Sans Thai Looped"'].map((f) => document.fonts.load(f)));
+  const data = await loadData();
+  const host = document.getElementById("host");
+  const stage = createStage(host, { label: { form: "tablet", name: "", empty: true } });
+  async function save(name, label, bg) {
+    stage.show(label); await wait(150);
+    const shot = stage.snapshot();
+    const c = document.createElement("canvas"); c.width = shot.width; c.height = shot.height;
+    const x = c.getContext("2d");
+    if (bg) {   // พื้นหลังเหมือนบนเว็บ
+      const g = x.createRadialGradient(c.width / 2, c.height * .4, 0, c.width / 2, c.height * .4, c.width * .62);
+      g.addColorStop(0, "#FFFFFF"); g.addColorStop(.6, "#E7F1EB"); g.addColorStop(1, "#D5E6DC");
+      x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    }
+    x.drawImage(shot, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    await fetch(`/save?name=${name}`, { method: "POST", body: blob });
+  }
+  for (const [i, d] of data.drugs.entries()) { log(`${i + 1}/${data.drugs.length} ${d.id}`); await save(d.id, label3d(d, data), true); }
+  for (const f of data.forms) {
+    await save(`form-${f.id}`, { form: f.id, name: f.name_th, sub: "VisMedS", cat: "", color: "#0B7A55", rx: false, empty: false, usage: [], white: f.id === "drops" }, false);
+  }
+  log("เสร็จแล้ว");
+</script></body></html>

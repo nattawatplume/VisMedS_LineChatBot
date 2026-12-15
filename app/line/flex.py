@@ -1,46 +1,48 @@
-"""การ์ด Flex Message ของบอท — ออกแบบให้ผู้สูงอายุอ่านง่าย: ตัวใหญ่ คอนทราสต์สูง ปุ่มใหญ่
+"""การ์ด Flex Message ของบอท — ธีมเดียวกับเว็บ ("ตู้ยาประจำบ้าน" สีเขียวร้านยา)
+ตัวใหญ่ คอนทราสต์สูง ไม่มีข้อความสีเทาอ่อน ปุ่มใหญ่
+การ์ดยาแบ่งเป็น 3 ใบให้ปัดดู: ภาพรวม > วิธีใช้ > ข้อควรระวัง (อ่านทีละเรื่อง ไม่ยาวจนหลง)
 ทุกฟังก์ชันคืน dict ตามสเปก Flex ของ LINE (ทดสอบได้โดยไม่ต้องต่อ LINE)
 """
 from __future__ import annotations
 
+from pathlib import Path
 from urllib.parse import urlencode
 
 from app.drugs.repository import Drug, DrugRepository
 
-# สี (ผ่าน WCAG AA กับพื้นหลังที่ใช้)
-PRIMARY = "#0F766E"      # เขียวอมฟ้า ปุ่มหลัก
-INK = "#111827"
-MUTED = "#4B5563"
-WARN_BG = "#FFF4E5"
-WARN_INK = "#9A3412"
-RX_BG = "#FEE2E2"
-RX_INK = "#991B1B"
-SOFT_BG = "#F0FDFA"
+GREEN, GREEN_D = "#0B7A55", "#075A3F"
+INK, INK2 = "#0F2A22", "#2D4A40"
+MINT, MINT2 = "#DCEFE5", "#EAF5EF"
+AMBER, AMBER_BG = "#F2B705", "#FFF5D6"
+RED, RED_BG, RED_INK = "#C42B2B", "#FDECEC", "#7A1414"
+WHITE = "#FFFFFF"
+CAT_COLOR = {"pain": "#2F5BD3", "cold": "#0E7C86", "stomach": "#3C7D22", "eye-mouth": "#0277BD", "skin": "#C4511A",
+             "vitamin": "#9A6B00", "chronic": "#C42B2B", "mind": "#6A3FC4", "hygiene": "#00838F"}
+FORM_NAME = {"tablet": "ยาเม็ด", "capsule": "แคปซูล", "liquid": "ยาน้ำ", "drops": "ยาหยอดตา",
+             "tube": "ครีม เจล", "jar": "ยาหม่อง", "sachet": "ผงในซอง"}
 
 CAMERA_URI = "https://line.me/R/nv/camera/"
 CAMERA_ROLL_URI = "https://line.me/R/nv/cameraRoll/single"
+RENDERS = Path(__file__).resolve().parents[2] / "web" / "renders"
 
 
 def pb(**data: str) -> str:
     return urlencode(data)
 
 
+# ---------- ชิ้นส่วน ----------
 def _text(text: str, size: str = "lg", **kw) -> dict:
-    return {"type": "text", "text": text, "size": size, "wrap": True, "color": kw.pop("color", INK), **kw}
+    return {"type": "text", "text": text, "size": size, "wrap": kw.pop("wrap", True), "color": kw.pop("color", INK), **kw}
 
 
-def _section(title: str, items, color: str = INK) -> dict:
-    return {
-        "type": "box", "layout": "vertical", "spacing": "sm", "margin": "xl",
-        "contents": [_text(title, "lg", weight="bold", color=color),
-                     *[_text(f"• {i}", "md", color=color) for i in items]],
-    }
+def _box(contents: list, layout: str = "vertical", **kw) -> dict:
+    return {"type": "box", "layout": layout, "contents": contents, **kw}
 
 
-def _button(label: str, action: dict, style: str = "primary") -> dict:
+def _button(label: str, action: dict, style: str = "primary", color: str | None = None) -> dict:
     btn = {"type": "button", "style": style, "height": "md", "action": {**action, "label": label[:40]}}
     if style == "primary":
-        btn["color"] = PRIMARY
+        btn["color"] = color or GREEN
     return btn
 
 
@@ -55,157 +57,211 @@ def _uri(uri: str) -> dict:
     return {"type": "uri", "uri": uri}
 
 
-def _hero(repo: DrugRepository, drug: Drug, base_url: str) -> dict | None:
-    if not drug.image:
+def _pill(text: str, bg: str, ink: str) -> dict:
+    return _box([_text(text, "sm", color=ink, weight="bold", wrap=False)], backgroundColor=bg, cornerRadius="xxl",
+                paddingStart="md", paddingEnd="md", paddingTop="xs", paddingBottom="xs", flex=0)
+
+
+def _bullets(items, color: str = INK, dot: str = GREEN) -> list:
+    return [_box([_box([], width="9px", height="9px", cornerRadius="5px", backgroundColor=dot, flex=0, offsetTop="11px"),
+                  _text(i, "md", color=color, flex=1)], "horizontal", spacing="md", margin="md") for i in items]
+
+
+def _numbered(items) -> list:
+    return [_box([_box([_text(str(n), "md", color=WHITE, weight="bold", align="center")], width="30px", height="30px",
+                       cornerRadius="15px", backgroundColor=GREEN, justifyContent="center", flex=0),
+                  _text(i, "lg", flex=1, weight="bold")], "horizontal", spacing="md", margin="lg")
+            for n, i in enumerate(items, 1)]
+
+
+def _panel(title: str, body: list, bg: str, ink: str = INK, margin: str = "xl") -> dict:
+    return _box([_text(title, "lg", weight="bold", color=ink), *body], backgroundColor=bg, cornerRadius="lg",
+                paddingAll="lg", margin=margin)
+
+
+def _head(title: str, sub: str, bg: str, ink: str = WHITE) -> dict:
+    return _box([_text(sub, "sm", color=ink, weight="bold"), _text(title, "xxl", color=ink, weight="bold")],
+                backgroundColor=bg, paddingAll="xl", paddingBottom="lg")
+
+
+def _short(drug: Drug) -> str:
+    return drug.name_th.split(" (")[0]
+
+
+def render_url(drug: Drug, base_url: str) -> str | None:
+    """ภาพ 3 มิติของยา (สร้างจาก scripts/render_drug_images.py)"""
+    if (RENDERS / f"{drug.id}.jpg").exists():
+        return f"{base_url.rstrip('/')}/web/renders/{drug.id}.jpg"
+    return None
+
+
+def _hero(url: str | None, bg: str = MINT2) -> dict | None:
+    if not url:
         return None
-    return {"type": "image", "url": repo.image_url(drug, base_url), "size": "full",
-            "aspectRatio": "4:3", "aspectMode": "fit", "backgroundColor": "#FFFFFF"}
+    return {"type": "image", "url": url, "size": "full", "aspectRatio": "4:3", "aspectMode": "cover", "backgroundColor": bg}
 
 
-def _tag(text: str, bg: str, ink: str) -> dict:
-    return {"type": "box", "layout": "vertical", "backgroundColor": bg, "cornerRadius": "md",
-            "paddingStart": "md", "paddingEnd": "md", "paddingTop": "xs", "paddingBottom": "xs",
-            "flex": 0, "contents": [_text(text, "sm", color=ink, weight="bold", wrap=False)]}
-
-
-def drug_card(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
-    """การ์ดข้อมูลยาเต็ม"""
+# ---------- การ์ดยา (3 ใบ) ----------
+def drug_overview(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
     cat = repo.category(drug.category)
-    tags = [_tag(cat.name_th if cat else "ยา", SOFT_BG, PRIMARY)]
+    tags = [_pill(cat.name_th if cat else "ยา", MINT, GREEN_D),
+            _pill("ยาตามแพทย์สั่ง", RED_BG, RED) if drug.rx else _pill("ซื้อได้ที่ร้านยา", MINT, GREEN_D)]
+    body = [_box(tags, "horizontal", spacing="sm"),
+            _text(drug.name_th, "xxl", weight="bold", margin="lg"),
+            _text(f"ตัวยา: {drug.generic}", "sm", color=INK2, weight="bold"),
+            _text(drug.about or drug.what_is, "md", margin="lg")]
     if drug.rx:
-        tags.append(_tag("ยาตามแพทย์สั่ง", RX_BG, RX_INK))
-
-    body = [
-        {"type": "box", "layout": "horizontal", "spacing": "sm", "contents": tags},
-        _text(drug.name_th, "xl", weight="bold", margin="md"),
-        _text(drug.generic, "sm", color=MUTED),
-        _text(drug.what_is, "lg", margin="lg"),
-        _section("ใช้รักษา", drug.indications),
-        _section("วิธีใช้", drug.usage),
-        {"type": "box", "layout": "vertical", "margin": "xl", "paddingAll": "lg",
-         "backgroundColor": WARN_BG, "cornerRadius": "lg", "spacing": "sm",
-         "contents": [_text("ข้อควรระวัง", "lg", weight="bold", color=WARN_INK),
-                      *[_text(f"• {w}", "md", color=WARN_INK) for w in drug.warnings]]},
-    ]
-    if drug.about:
-        body.insert(4, _text(drug.about, "md", margin="md"))
-    if drug.see_doctor:
-        body.append({"type": "box", "layout": "vertical", "margin": "lg", "paddingAll": "lg",
-                     "backgroundColor": RX_BG, "cornerRadius": "lg", "spacing": "sm",
-                     "contents": [_text("ไปพบแพทย์ทันที ถ้ามีอาการเหล่านี้", "lg", weight="bold", color=RX_INK),
-                                  *[_text(f"• {w}", "md", color=RX_INK) for w in drug.see_doctor]]})
-    if not drug.verified:
-        body.append(_text("ข้อมูลนี้อยู่ระหว่างรอเภสัชกรตรวจสอบ", "xs", color=MUTED, margin="lg"))
-    body.append(_text(repo.disclaimer, "xs", color=MUTED, margin="sm"))
-
+        body.append(_panel("กินตามที่แพทย์สั่งเท่านั้น", [_text("ห้ามเพิ่ม ลด หรือหยุดยาเอง", "md", color=RED_INK)],
+                           RED_BG, RED_INK, "lg"))
+    body.append(_text("ปัดการ์ดไปทางซ้าย เพื่อดูวิธีใช้และข้อควรระวัง", "sm", color=GREEN_D, weight="bold", margin="xl"))
     footer = []
     if repo.audio_file(drug):
-        footer.append(_button("ฟังวิธีใช้", _postback(pb(a="audio", d=drug.id), "ขอฟังวิธีใช้")))
-    footer.append(_button("ดูแบบตัวใหญ่บนเว็บ", _uri(repo.page_url(drug, base_url)),
-                          "primary" if not footer else "secondary"))
-    footer.append(_button("ถามเรื่องยานี้", _postback(pb(a="ask", d=drug.id), "ขอถามเรื่องยานี้"),
-                          "secondary"))
-
+        footer.append(_button("ฟังข้อมูลยานี้", _postback(pb(a="audio", d=drug.id), "ขอฟังวิธีใช้")))
+    footer.append(_button("อ่านตัวใหญ่ ดูภาพ 3 มิติ", _uri(repo.page_url(drug, base_url)),
+                          "secondary" if footer else "primary"))
     bubble = {"type": "bubble", "size": "giga",
-              "body": {"type": "box", "layout": "vertical", "paddingAll": "xl", "contents": body},
-              "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": footer}}
-    if hero := _hero(repo, drug, base_url):
+              "body": _box(body, paddingAll="xl"),
+              "footer": _box(footer, spacing="sm", paddingAll="lg")}
+    if hero := _hero(render_url(drug, base_url) or (repo.image_url(drug, base_url) if drug.image else None)):
         bubble["hero"] = hero
     return bubble
 
 
+def drug_howto(drug: Drug) -> dict:
+    body = []
+    if drug.rx:
+        body.append(_text("ขนาดยาให้ดูตามฉลากที่แพทย์หรือเภสัชกรเขียนให้คุณ", "md", weight="bold", color=GREEN_D))
+    body += _numbered(drug.usage)
+    if drug.missed_dose:
+        body.append(_panel("ถ้าลืมกินยา", [_text(drug.missed_dose, "md", margin="sm")], MINT2))
+    if drug.storage:
+        body.append(_panel("เก็บยาอย่างไร", [_text(drug.storage, "md", margin="sm")], MINT2, margin="md"))
+    if drug.indications:
+        body.append(_text("ใช้รักษา", "lg", weight="bold", margin="xl"))
+        body += _bullets(drug.indications)
+    return {"type": "bubble", "size": "giga",
+            "header": _head("วิธีใช้", _short(drug), GREEN),
+            "body": _box(body, paddingAll="xl")}
+
+
+def drug_caution(drug: Drug) -> dict:
+    body = [_text("ข้อควรระวัง", "lg", weight="bold"), *_bullets(drug.warnings, dot="#B98900")]
+    if drug.avoid_if:
+        body += [_text("ใครไม่ควรใช้ หรือต้องถามก่อน", "lg", weight="bold", margin="xl"), *_bullets(drug.avoid_if, dot="#B98900")]
+    if drug.side_effects:
+        body += [_text("อาการข้างเคียงที่อาจเจอ", "lg", weight="bold", margin="xl"), *_bullets(drug.side_effects, dot="#B98900")]
+    if drug.see_doctor:
+        body.append(_panel("ไปพบแพทย์ทันที ถ้ามีอาการ", _bullets(drug.see_doctor, RED_INK, RED), RED_BG, RED_INK))
+    return {"type": "bubble", "size": "giga",
+            "header": _head("ข้อควรระวัง", _short(drug), AMBER, INK),
+            "body": _box(body, paddingAll="xl", backgroundColor=AMBER_BG),
+            "footer": _box([_button("โทร 1669 ฉุกเฉิน", _uri("tel:1669"), color=RED),
+                            _button("ถามเรื่องยานี้", _postback(pb(a="ask", d=drug.id), "ขอถามเรื่องยานี้"), "secondary")],
+                           spacing="sm", paddingAll="lg", backgroundColor=AMBER_BG)}
+
+
+def drug_card(repo: DrugRepository, drug: Drug, base_url: str) -> dict:
+    """การ์ดข้อมูลยาเต็ม: carousel 3 ใบ"""
+    return {"type": "carousel", "contents": [drug_overview(repo, drug, base_url), drug_howto(drug), drug_caution(drug)]}
+
+
+# ---------- ถามยืนยัน ----------
 def confirm_bubble(repo: DrugRepository, drug: Drug, base_url: str, question: str) -> dict:
-    """การ์ดถามยืนยัน — มีรูปยาให้เทียบกับของจริงในมือ"""
+    """มีรูปยาให้เทียบกับของจริงในมือ (รูปถ่ายจริงก่อน ไม่มีจึงใช้ภาพ 3 มิติ)"""
     bubble = {
         "type": "bubble", "size": "mega",
-        "body": {"type": "box", "layout": "vertical", "paddingAll": "xl", "spacing": "md", "contents": [
-            _text(question, "md", color=MUTED),
-            _text(drug.name_th, "xl", weight="bold"),
-            _text(drug.generic, "sm", color=MUTED),
-            _text("ลองเทียบชื่อกับฉลากบนกล่องหรือซองอีกครั้งนะคะ", "sm", color=MUTED, margin="md"),
-        ]},
-        "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
+        "body": _box([
+            _pill(question, MINT, GREEN_D),
+            _text(drug.name_th, "xl", weight="bold", margin="lg"),
+            _text(f"ตัวยา: {drug.generic}", "sm", color=INK2),
+            _text("เทียบชื่อกับฉลากบนกล่องหรือซองในมือก่อนกดนะคะ", "md", margin="lg"),
+        ], paddingAll="xl"),
+        "footer": _box([
             _button("ใช่ ยานี้", _postback(pb(a="yes", d=drug.id), f"ใช่ {drug.name_th}")),
             _button("ไม่ใช่", _postback(pb(a="no"), "ไม่ใช่ยานี้"), "secondary"),
-        ]},
+        ], spacing="sm", paddingAll="lg"),
     }
-    if hero := _hero(repo, drug, base_url):
+    url = repo.image_url(drug, base_url) if drug.image else render_url(drug, base_url)
+    if hero := _hero(url, WHITE):
+        hero["aspectMode"] = "fit"
         bubble["hero"] = hero
     return bubble
 
 
 def confirm_carousel(repo: DrugRepository, drugs: list[Drug], base_url: str) -> dict:
     if len(drugs) == 1:
-        return confirm_bubble(repo, drugs[0], base_url, "ดูเหมือนจะเป็นยานี้ ใช่ไหมคะ?")
+        return confirm_bubble(repo, drugs[0], base_url, "ใช่ยานี้ไหมคะ")
     return {"type": "carousel", "contents": [
         confirm_bubble(repo, d, base_url, f"เป็นไปได้ อันดับ {i}") for i, d in enumerate(drugs, 1)]}
 
 
+# ---------- ต้อนรับ / วิธีใช้ ----------
 def welcome_card(base_url: str) -> dict:
-    steps = [("1", "ถ่ายรูปกล่อง ซอง หรือแผงยา", "ให้เห็นชื่อยาชัด ๆ"),
-             ("2", "กดยืนยันว่าใช่ยานั้น", "บอทจะถามก่อนทุกครั้ง"),
-             ("3", "อ่านหรือฟังวิธีใช้", "ถามเพิ่มได้ด้วยการพิมพ์")]
-    rows = [{"type": "box", "layout": "horizontal", "spacing": "lg", "margin": "lg", "contents": [
-        {"type": "box", "layout": "vertical", "width": "44px", "height": "44px", "cornerRadius": "22px",
-         "backgroundColor": PRIMARY, "justifyContent": "center", "alignItems": "center", "flex": 0,
-         "contents": [_text(n, "xl", color="#FFFFFF", weight="bold", align="center")]},
-        {"type": "box", "layout": "vertical", "contents": [
-            _text(title, "lg", weight="bold"), _text(sub, "sm", color=MUTED)]},
-    ]} for n, title, sub in steps]
-    return {
+    base = base_url.rstrip("/")
+    steps = [("ถ่ายรูปกล่อง ซอง หรือแผงยา", "ให้เห็นชื่อยาชัด ๆ ถ่ายทีละตัว"),
+             ("กดยืนยันว่าใช่ยานั้น", "ระบบจะถามก่อนทุกครั้ง"),
+             ("อ่าน ฟัง หรือพิมพ์ถามต่อ", "เช่น “กินตอนไหนดี” “ลืมกินทำยังไง”")]
+    rows = [_box([
+        _box([_text(str(n), "lg", color=WHITE, weight="bold", align="center")], width="40px", height="40px",
+             cornerRadius="20px", backgroundColor=GREEN, justifyContent="center", flex=0),
+        _box([_text(t, "lg", weight="bold"), _text(s, "sm", color=INK2)], flex=1),
+    ], "horizontal", spacing="lg", margin="xl") for n, (t, s) in enumerate(steps, 1)]
+    bubble = {
         "type": "bubble", "size": "giga",
-        "header": {"type": "box", "layout": "vertical", "backgroundColor": PRIMARY, "paddingAll": "xl",
-                   "contents": [_text("VisMedS", "xxl", color="#FFFFFF", weight="bold"),
-                                _text("ผู้ช่วยดูข้อมูลยา อ่านง่าย ฟังได้", "md", color="#FFFFFF")]},
-        "body": {"type": "box", "layout": "vertical", "paddingAll": "xl", "contents": [
-            _text("ใช้ง่าย ๆ 3 ขั้นตอน", "lg", weight="bold"), *rows,
-            _text("ข้อมูลเป็นความรู้เบื้องต้น ไม่ใช่คำแนะนำทางการแพทย์", "xs", color=MUTED, margin="xl")]},
-        "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
+        "body": _box([
+            _text("ยาในมือคุณ คือยาอะไร", "xxl", weight="bold"),
+            _text("VisMedS อ่านฉลากยาให้ บอกวิธีใช้แบบตัวใหญ่ และอ่านออกเสียงได้", "md", color=INK2, margin="sm"),
+            *rows,
+            _box([_text("ข้อมูลเป็นความรู้เบื้องต้น ไม่ใช่คำวินิจฉัยของแพทย์ ไม่แน่ใจให้ถามเภสัชกร", "xs", color=INK2)],
+                 margin="xl", paddingAll="md", backgroundColor=MINT2, cornerRadius="md"),
+        ], paddingAll="xl"),
+        "footer": _box([
             _button("ถ่ายรูปยา", _uri(CAMERA_URI)),
-            _button("เลือกรูปจากอัลบั้ม", _uri(CAMERA_ROLL_URI), "secondary"),
-            _button("ค้นหายาบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary"),
-        ]},
+            _box([_button("เลือกรูป", _uri(CAMERA_ROLL_URI), "secondary"),
+                  _button("เลือกตามอาการ", _postback(pb(a="list"), "เลือกตามอาการ"), "secondary")], "horizontal", spacing="sm"),
+        ], spacing="sm", paddingAll="lg"),
     }
+    if (RENDERS / "welcome.jpg").exists():
+        bubble["hero"] = {"type": "image", "url": f"{base}/web/renders/welcome.jpg", "size": "full",
+                          "aspectRatio": "20:13", "aspectMode": "cover", "backgroundColor": MINT2}
+    return bubble
 
 
 def not_found_card(base_url: str, read_text: str = "") -> dict:
-    body = [
-        _text("ยังอ่านชื่อยาไม่ออก", "xl", weight="bold"),
-        _text("ลองถ่ายใหม่แบบนี้นะคะ", "lg", margin="lg"),
-        _text("• ให้ชื่อยาอยู่กลางภาพ ตัวหนังสือชัด", "md"),
-        _text("• ถ่ายในที่สว่าง ไม่เบลอ ไม่มีแสงสะท้อน", "md"),
-        _text("• ถ่ายทีละ 1 ตัวยา", "md"),
-        _text("• ถ้าเป็นแผงยา ให้ถ่ายด้านที่มีชื่อยา", "md"),
-    ]
+    tips = ["ให้ชื่อยาอยู่กลางภาพ ตัวหนังสือชัด", "ถ่ายในที่สว่าง ไม่เบลอ ไม่มีแสงสะท้อน",
+            "ถ่ายทีละ 1 ตัวยา", "ถ้าเป็นแผงยา ให้ถ่ายด้านที่มีชื่อยา"]
+    body = [_text("ยังอ่านชื่อยาไม่ออก", "xl", weight="bold"),
+            _text("ลองถ่ายใหม่แบบนี้นะคะ", "md", color=INK2, margin="sm"), *_numbered(tips)]
     if read_text:
-        body.append(_text(f"ตัวหนังสือที่อ่านได้: {read_text[:120]}", "xs", color=MUTED, margin="lg"))
-    body.append(_text("ถ้าเป็นเม็ดยาเปล่าที่ไม่มีฉลาก กรุณาถามเภสัชกรนะคะ", "sm", color=WARN_INK, margin="lg"))
-    return {
-        "type": "bubble", "size": "giga",
-        "body": {"type": "box", "layout": "vertical", "paddingAll": "xl", "spacing": "sm", "contents": body},
-        "footer": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": [
-            _button("ถ่ายใหม่", _uri(CAMERA_URI)),
-            _button("พิมพ์ค้นหาบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary"),
-        ]},
-    }
+        body.append(_text(f"ตัวหนังสือที่อ่านได้: {read_text[:120]}", "xs", color=INK2, margin="lg"))
+    body.append(_panel("เม็ดยาเปล่าที่ไม่มีฉลาก", [_text("ระบบจะไม่เดา เพราะเม็ดยาหลายชนิดหน้าตาคล้ายกัน ให้ถามเภสัชกรนะคะ",
+                                                       "md", margin="sm")], AMBER_BG))
+    return {"type": "bubble", "size": "giga",
+            "body": _box(body, paddingAll="xl"),
+            "footer": _box([_button("ถ่ายใหม่", _uri(CAMERA_URI)),
+                            _button("พิมพ์ค้นหาบนเว็บ", _uri(base_url.rstrip("/") + "/"), "secondary")],
+                           spacing="sm", paddingAll="lg")}
 
 
+# ---------- เลือกตามอาการ ----------
 def catalog_carousel(repo: DrugRepository) -> dict:
-    """รายชื่อยาที่รู้จัก แยกตามหมวด — กดชื่อยาเพื่อดูการ์ด"""
+    """หมวดยาตามอาการ ใบละหมวด กดชื่อยาเพื่อดูการ์ด"""
     bubbles = []
     for cat in repo.categories:
         drugs = [d for d in repo.all() if d.category == cat.id]
         if not drugs:
             continue
-        rows = [{"type": "box", "layout": "horizontal", "paddingAll": "md", "cornerRadius": "md",
-                 "backgroundColor": SOFT_BG, "action": _postback(pb(a="show", d=d.id), d.name_th),
-                 "contents": [_text(d.name_th, "md", flex=1), _text("›", "lg", color=PRIMARY, flex=0)]}
-                for d in drugs[:10]]
+        color = CAT_COLOR.get(cat.id, GREEN)
+        rows = [_box([
+            _box([_text(d.name_th.split(" (")[0], "md", weight="bold"),
+                  _text(d.what_is, "xs", color=INK2, maxLines=2)], flex=1),
+            _text("›", "xl", color=color, flex=0, gravity="center", weight="bold"),
+        ], "horizontal", paddingAll="md", cornerRadius="md", backgroundColor=MINT2, spacing="sm",
+            action=_postback(pb(a="show", d=d.id), d.name_th)) for d in drugs[:8]]
         bubbles.append({
             "type": "bubble", "size": "mega",
-            "header": {"type": "box", "layout": "vertical", "paddingAll": "lg", "backgroundColor": PRIMARY,
-                       "contents": [_text(cat.name_th, "lg", color="#FFFFFF",
-                                          weight="bold")]},
-            "body": {"type": "box", "layout": "vertical", "spacing": "sm", "contents": rows},
+            "header": _box([_text(f"{len(drugs)} รายการ", "sm", color=WHITE, weight="bold"),
+                            _text(cat.name_th, "xl", color=WHITE, weight="bold")], backgroundColor=color, paddingAll="lg"),
+            "body": _box(rows, spacing="sm", paddingAll="md"),
         })
     return {"type": "carousel", "contents": bubbles[:12]}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- ต้นแบบรูป Rich Menu 2500x1686 — scripts/setup_rich_menu.py ถ่ายภาพหน้านี้ด้วย Chrome (จัดวางภาษาไทยถูกต้อง)
+     ตำแหน่งปุ่มต้องตรงกับ AREAS ใน setup_rich_menu.py: ซ้ายใหญ่ 0-1040 / ขวา 2x2 -->
+<html lang="th"><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=IBM+Plex+Sans+Thai+Looped:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 2500px; height: 1686px; overflow: hidden; }
+  body { background: #0F2A22; font-family: "IBM Plex Sans Thai Looped", sans-serif; color: #0F2A22; position: relative; }
+  .t { position: absolute; border-radius: 56px; overflow: hidden; }
+  .big { left: 22px; top: 22px; width: 996px; height: 1642px; background: #F2B705; padding: 90px 80px; }
+  .s { width: 707px; height: 810px; padding: 70px 64px; }
+  .a { left: 1040px; top: 22px; background: #fff; } .b { left: 1771px; top: 22px; background: #DCEFE5; }
+  .c { left: 1040px; top: 854px; background: #fff; } .d { left: 1771px; top: 854px; background: #C42B2B; color: #fff; }
+  h2 { font: 700 112px/1.12 Anuphan, sans-serif; letter-spacing: -1px; }
+  .big h2 { font-size: 186px; line-height: 1.05; margin-top: 64px; }
+  p { font: 600 54px/1.35 "IBM Plex Sans Thai Looped", sans-serif; margin-top: 22px; }
+  .big p { font-size: 66px; margin-top: 34px; max-width: 760px; }
+  .ico { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; background: #0F2A22; }
+  .big .ico { width: 230px; height: 230px; }
+  .ico svg { width: 56%; height: 56%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .a .ico, .c .ico { background: #0B7A55; } .b .ico { background: #075A3F; } .d .ico { background: #fff; } .d .ico svg { stroke: #C42B2B; }
+  .d p { color: #FFE3E3; }
+  .tag { position: absolute; left: 80px; bottom: 90px; display: inline-flex; align-items: center; gap: 22px; padding: 22px 44px;
+         border-radius: 999px; background: #0F2A22; color: #fff; font: 700 56px Anuphan, sans-serif; }
+  .tag::before { content: ""; width: 30px; height: 30px; border-radius: 50%; background: #F2B705; box-shadow: 0 0 0 10px rgba(242,183,5,.35); }
+  .art { position: absolute; pointer-events: none; }
+  .big .art { right: -150px; bottom: 150px; width: 900px; transform: rotate(-8deg); filter: drop-shadow(0 40px 50px rgba(15,42,34,.25)); }
+  .b .art { right: -60px; bottom: -50px; width: 380px; }
+  .c .art { right: -70px; bottom: -30px; width: 470px; }
+  .s .txt { position: relative; z-index: 1; }
+  .b .txt p, .c .txt p { max-width: 430px; }
+</style></head>
+<body>
+  <div class="t big">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    <h2>ถ่ายรูปยา</h2>
+    <p>ถ่ายกล่อง ซอง หรือแผงยา ให้เห็นชื่อชัด ๆ เราอ่านฉลากให้</p>
+    <img class="art" src="../web/renders/form-tablet.png" alt="">
+    <span class="tag">เริ่มตรงนี้</span>
+  </div>
+  <div class="t s a"><div class="txt">
+    <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4.6 16.6 9 12.5l4.5 3.5 3-2.5 2.9 2.7"/></svg></span>
+    <h2 style="margin-top:56px">ส่งรูป<br>จากอัลบั้ม</h2>
+    <p>รูปยาที่ถ่ายเก็บไว้แล้ว</p></div>
+  </div>
+  <div class="t s b"><div class="txt">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></span>
+    <h2 style="margin-top:56px">เลือก<br>ตามอาการ</h2>
+    <p>ปวดหัว ท้องอืด แพ้อากาศ</p></div>
+    <img class="art" src="../web/renders/form-liquid.png" alt="">
+  </div>
+  <div class="t s c"><div class="txt">
+    <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9h16M8 13h2M8 17h2M13 13h3M13 17h3"/></svg></span>
+    <h2 style="margin-top:56px">ยาของฉัน</h2>
+    <p>จดเวลากินยา พิมพ์ติดตู้เย็น</p></div>
+    <img class="art" src="../web/renders/form-capsule.png" alt="">
+  </div>
+  <div class="t s d"><div class="txt">
+    <span class="ico"><svg viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg></span>
+    <h2 style="margin-top:56px">ฉุกเฉิน<br>โทร 1669</h2>
+    <p>กินยาผิด หายใจลำบาก กดเลย</p></div>
+  </div>
+</body></html>

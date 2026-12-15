@@ -30,7 +30,7 @@ from app.vision.label_reader import LabelReader
 log = logging.getLogger(__name__)
 
 HELP_WORDS = {"help", "ช่วยเหลือ", "วิธีใช้", "วิธีใช้งาน", "เริ่ม", "เริ่มต้น", "สวัสดี", "hi", "hello"}
-LIST_WORDS = {"ยาที่รู้จัก", "รายชื่อยา", "ดูรายชื่อยา", "ยาทั้งหมด"}
+LIST_WORDS = {"ยาที่รู้จัก", "รายชื่อยา", "ดูรายชื่อยา", "ยาทั้งหมด", "เลือกตามอาการ", "ค้นตามอาการ", "หมวดยา"}
 AUDIO_WORDS = {"ฟังเสียง", "เปิดเสียง", "ขอเสียง", "เล่นเสียง", "ฟังเสียงยา", "ขอฟังวิธีใช้"}
 SUGGESTED_QUESTIONS = ["กินตอนไหนดี", "กินกับยาอื่นได้ไหม", "ลืมกินต้องทำยังไง", "มีผลข้างเคียงอะไรบ้าง"]
 SHORT_QUERY = 30          # ข้อความสั้นกว่านี้ที่มีชื่อยา = ผู้ใช้ "ถามหายา" -> ส่งการ์ดเลย
@@ -45,7 +45,7 @@ def main_quick_reply() -> QuickReply:
     return QuickReply(items=[
         _qr_item(CameraAction(label="ถ่ายรูปยา")),
         _qr_item(CameraRollAction(label="เลือกรูป")),
-        _qr_item(PostbackAction(label="ยาที่รู้จัก", data=flex.pb(a="list"), display_text="ยาที่รู้จัก")),
+        _qr_item(PostbackAction(label="เลือกตามอาการ", data=flex.pb(a="list"), display_text="เลือกตามอาการ")),
         _qr_item(MessageAction(label="วิธีใช้งาน", text="วิธีใช้งาน")),
     ])
 
@@ -55,7 +55,7 @@ def drug_quick_reply(drug: Drug) -> QuickReply:
     if DrugRepository.audio_file(drug):
         items.append(_qr_item(PostbackAction(label="ฟังวิธีใช้", data=flex.pb(a="audio", d=drug.id),
                                              display_text="ขอฟังวิธีใช้")))
-    items += [_qr_item(MessageAction(label=q, text=q)) for q in SUGGESTED_QUESTIONS[:2]]
+    items += [_qr_item(MessageAction(label=q, text=q)) for q in SUGGESTED_QUESTIONS[:3]]
     items += [_qr_item(CameraAction(label="ดูยาตัวอื่น"))]
     return QuickReply(items=items)
 
@@ -116,7 +116,7 @@ class BotHandlers:
             log.debug("loading animation failed", exc_info=True)
 
     def _drug_messages(self, drug: Drug) -> list:
-        return [flex_message(f"ข้อมูลยา {drug.name_th}: {drug.what_is}",
+        return [flex_message(f"{drug.name_th}: {drug.what_is} (ปัดดูวิธีใช้และข้อควรระวัง)",
                              flex.drug_card(self.drugs, drug, self.base_url))]
 
     async def _send_drug(self, event, drug: Drug, user_id: str | None):
@@ -191,7 +191,7 @@ class BotHandlers:
                               quick_reply=main_quick_reply(), user_id=user_id)
             return
         if text in LIST_WORDS:
-            await self._reply(event, flex_message("รายชื่อยาที่รู้จัก", flex.catalog_carousel(self.drugs)),
+            await self._reply(event, flex_message("เลือกยาตามอาการ ปัดดูหมวดอื่นได้", flex.catalog_carousel(self.drugs)),
                               user_id=user_id)
             return
         if text in AUDIO_WORDS:
@@ -267,7 +267,7 @@ class BotHandlers:
                                                             for q in SUGGESTED_QUESTIONS]),
                               user_id=user_id)
         elif action == "list":
-            await self._reply(event, flex_message("รายชื่อยาที่รู้จัก", flex.catalog_carousel(self.drugs)),
+            await self._reply(event, flex_message("เลือกยาตามอาการ ปัดดูหมวดอื่นได้", flex.catalog_carousel(self.drugs)),
                               user_id=user_id)
         elif action == "no":
             sess.pending_drug_id = None

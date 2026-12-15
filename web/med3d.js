@@ -85,7 +85,7 @@ const DRAW = {
   wrap: (l) => (x, W, H) => {
     x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
     x.fillStyle = l.color; x.fillRect(0, 0, W, H * .14); x.fillRect(0, H * .86, W, H * .14);
-    const cx = W / 2, mw = W * .3;
+    const cx = W / 2, mw = W * .23;
     x.textAlign = "center"; x.fillStyle = INK; x.textBaseline = "alphabetic";
     fit(x, l.name || "ยาของคุณ", 700, DISPLAY, 110, mw);
     x.fillText(l.name || "ยาของคุณ", cx, H * .48);
@@ -134,6 +134,7 @@ const DRAW = {
 };
 
 /* ---------- รูปทรง ---------- */
+const FACE = .42;   // หมุนฉลากชดเชยมุมกล้องเริ่มต้น ให้ชื่อยาหันตรง
 const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 const plastic = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: .35, clearcoat: .6, clearcoatRoughness: .25, ...o });
 
@@ -190,7 +191,7 @@ function build(form, l, r) {
       white ? plastic("#F4F6F4") : new THREE.MeshPhysicalMaterial({ color: "#6B330B", roughness: .12, clearcoat: 1, metalness: 0, sheen: .2 }));
     const label = new THREE.Mesh(new THREE.CylinderGeometry(.565, .565, .92, 72, 1, true, Math.PI, Math.PI * 2),
       new THREE.MeshStandardMaterial({ map: tex(2048, 640, "wrap"), roughness: .5 }));
-    label.position.y = -.2;
+    label.position.y = -.2; label.rotation.y = FACE;
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .3, 48), plastic(l.color));
     cap.position.y = .92;
     g.add(body, label, cap);
@@ -200,7 +201,7 @@ function build(form, l, r) {
     const body = new THREE.Mesh(lathe([[0, -.6], [.3, -.6], [.34, -.55], [.34, .2], [.26, .32], [.13, .36], [.13, .42], [0, .42]]), plastic("#F7F8F6"));
     const label = new THREE.Mesh(new THREE.CylinderGeometry(.345, .345, .56, 64, 1, true, Math.PI, Math.PI * 2),
       new THREE.MeshStandardMaterial({ map: tex(1536, 640, "wrap"), roughness: .5 }));
-    label.position.y = -.2;
+    label.position.y = -.2; label.rotation.y = FACE;
     const nozzle = new THREE.Mesh(lathe([[0, .42], [.11, .42], [.06, .66], [0, .7]], 32), plastic("#FFFFFF", { transmission: .5, transparent: true, opacity: .85 }));
     const cap = new THREE.Mesh(lathe([[0, .4], [.17, .4], [.17, .6], [.09, .92], [0, .94]], 48), plastic(l.color));
     cap.position.y = .02;
@@ -231,14 +232,16 @@ function build(form, l, r) {
       new THREE.MeshPhysicalMaterial({ color: "#1E3A2F", roughness: .08, clearcoat: 1, transmission: .3, thickness: .4 }));
     const balm = new THREE.Mesh(new THREE.CylinderGeometry(.66, .66, .44, 48), new THREE.MeshStandardMaterial({ color: "#F2D27A", roughness: .3 }));
     balm.position.y = -.07;
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, .2, 72),
+    const top = tex(1024, 1024, "lid");
+    top.center.set(.5, .5); top.rotation = Math.PI / 2;      // ให้ตัวหนังสือบนฝาตั้งตรงเมื่อมองจากด้านหน้า
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, .22, 72),
       [new THREE.MeshStandardMaterial({ color: l.color, metalness: .55, roughness: .3 }),
-       new THREE.MeshStandardMaterial({ map: tex(1024, 1024, "lid"), metalness: .35, roughness: .35 }),
+       new THREE.MeshStandardMaterial({ map: top, metalness: .3, roughness: .4 }),
        new THREE.MeshStandardMaterial({ color: l.color })]);
-    lid.position.set(.15, .55, .35); lid.rotation.set(1.05, 0, -.35);
+    lid.position.y = .3; lid.rotation.y = FACE;
     g.add(body, balm, lid);
     g.traverse((o) => { o.castShadow = true; });
-    g.scale.setScalar(1.35); g.rotation.x = .38; g.position.y = -.05;
+    g.scale.setScalar(1.3); g.rotation.x = .62; g.position.y = -.1;
   } else if (form === "sachet") {
     const face = new THREE.MeshStandardMaterial({ map: tex(768, 1024, "sachet"), roughness: .35, metalness: .15 });
     const edge = new THREE.MeshStandardMaterial({ color: "#E9EEEC", roughness: .35, metalness: .3 });
@@ -373,5 +376,15 @@ export function createStage(host, opts = {}) {
     requestAnimationFrame(frame);
   }
   resize();
-  return { show };
+
+  /* ภาพนิ่งสำหรับการ์ด LINE / รูปแชร์: หันหน้าตรงมุมสวย ไม่ลอย แล้วคืนเป็น canvas */
+  function snapshot() {
+    if (anim) { if (!anim.done) anim.swap(); anim = null; }   // แท็บเบื้องหลังไม่วาดเฟรม: เปลี่ยนโมเดลให้เสร็จก่อนถ่าย
+    yaw = BASE; pivot.scale.setScalar(1); pivot.rotation.set(.1, BASE, 0); pivot.position.y = 0;
+    renderer.render(scene, camera);
+    const c = document.createElement("canvas"); c.width = canvas.width; c.height = canvas.height;
+    c.getContext("2d").drawImage(canvas, 0, 0);
+    return c;
+  }
+  return { show, snapshot, stop: () => { visible = false; } };
 }

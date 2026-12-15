@@ -12,134 +12,67 @@ import argparse
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import shutil
+import subprocess
+
+from PIL import Image
 
 from app.config import ROOT, get_settings
 
 W, H = 2500, 1686
-COLS, ROWS = 3, 2
 OUT = ROOT / "assets" / "richmenu.png"
-
-THAI_FONTS = [  # Windows / macOS / Linux (fonts-thai-tlwg)
-    "C:/Windows/Fonts/LeelaUIb.ttf", "C:/Windows/Fonts/leelawdb.ttf", "C:/Windows/Fonts/tahomabd.ttf",
-    "/System/Library/Fonts/Supplemental/Thonburi.ttc", "/usr/share/fonts/truetype/tlwg/Loma-Bold.ttf",
-]
-
-# สีเดียวกับเว็บ (ธีมซองยา): ปุ่มหลักสีเหลืองสติกเกอร์ ปุ่มอื่นพื้นขาว ฉุกเฉินสีแดง
-INK, TEAL, PAPER, STICKER, RX, GROUND = "#0E2A2B", "#0B6E66", "#FFFFFF", "#FFD23F", "#B8222B", "#0E2A2B"
+WELCOME = ROOT / "web" / "renders" / "welcome.jpg"
+CHROME = [shutil.which("chrome"), shutil.which("google-chrome"), shutil.which("chromium"),
+          "C:/Program Files/Google/Chrome/Application/chrome.exe",
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
 
 
-def tiles(base_url: str) -> list[dict]:
+def areas(base_url: str) -> list[dict]:
+    """ตำแหน่งปุ่ม ต้องตรงกับ assets/richmenu.html: ซ้ายใหญ่ 1 ปุ่ม + ขวา 2x2"""
     base = base_url.rstrip("/")
-    return [
-        {"icon": "camera", "title": "ถ่ายรูปยา", "sub": "ให้เห็นชื่อยาชัด ๆ", "bg": STICKER, "fg": INK, "ic": INK,
-         "action": {"type": "uri", "uri": "https://line.me/R/nv/camera/"}},
-        {"icon": "album", "title": "ส่งรูปจากอัลบั้ม", "sub": "รูปที่ถ่ายไว้แล้ว", "bg": PAPER, "fg": INK, "ic": TEAL,
-         "action": {"type": "uri", "uri": "https://line.me/R/nv/cameraRoll/single"}},
-        {"icon": "pill", "title": "ยาที่รู้จัก", "sub": "ดูรายชื่อตามหมวด", "bg": PAPER, "fg": INK, "ic": TEAL,
-         "action": {"type": "postback", "data": "a=list", "displayText": "ยาที่รู้จัก"}},
-        {"icon": "search", "title": "ค้นหายา", "sub": "เปิดเว็บ ตัวหนังสือใหญ่", "bg": PAPER, "fg": INK, "ic": TEAL,
-         "action": {"type": "uri", "uri": f"{base}/"}},
-        {"icon": "help", "title": "วิธีใช้งาน", "sub": "ใช้ยังไง ดูตรงนี้", "bg": PAPER, "fg": INK, "ic": TEAL,
-         "action": {"type": "message", "text": "วิธีใช้งาน"}},
-        {"icon": "cross", "title": "ฉุกเฉิน 1669", "sub": "กดเพื่อโทรทันที", "bg": RX, "fg": PAPER, "ic": PAPER,
-         "action": {"type": "uri", "uri": "tel:1669"}},
+    big = (0, 0, 1040, H)
+    cells = [(1040, 0, 730, 843), (1770, 0, 730, 843), (1040, 843, 730, 843), (1770, 843, 730, 843)]
+    actions = [
+        {"type": "uri", "uri": "https://line.me/R/nv/camera/"},                          # ถ่ายรูปยา
+        {"type": "uri", "uri": "https://line.me/R/nv/cameraRoll/single"},                # อัลบั้ม
+        {"type": "postback", "data": "a=list", "displayText": "เลือกตามอาการ"},          # เลือกตามอาการ
+        {"type": "uri", "uri": f"{base}/my"},                                            # ยาของฉัน
+        {"type": "uri", "uri": "tel:1669"},                                              # ฉุกเฉิน
     ]
+    return [{"bounds": {"x": x, "y": y, "width": w, "height": h}, "action": a}
+            for (x, y, w, h), a in zip([big, *cells], actions)]
 
 
-def _font(paths: list[str], size: int):
-    for p in paths:
-        if Path(p).exists():
-            return ImageFont.truetype(p, size)
-    return None
+def _chrome() -> str:
+    for c in CHROME:
+        if c and Path(c).exists():
+            return c
+    sys.exit("ไม่พบ Google Chrome — ต้องใช้ Chrome ถ่ายภาพหน้า HTML (จัดวางภาษาไทยได้ถูกต้องกว่า Pillow)")
 
 
-def _fit(text: str, max_w: int, start: int):
-    """ลดขนาดฟอนต์จนข้อความกว้างไม่เกิน max_w"""
-    size = start
-    while size > 40:
-        f = _font(THAI_FONTS, size)
-        if f.getlength(text) <= max_w:
-            return f
-        size -= 6
-    return _font(THAI_FONTS, size)
-
-
-def _icon(name: str, px: int, color: str) -> Image.Image:
-    """ไอคอนเส้นชุดเดียวกับเว็บ วาดในกริด 24 หน่วยที่ความละเอียด 4 เท่าแล้วย่อ ให้ขอบเนียน"""
-    ss = 4
-    s = px * ss / 24
-    im = Image.new("RGBA", (px * ss, px * ss), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    w = round(2.1 * s)
-    P = lambda *pts: [(x * s, y * s) for x, y in pts]
-    def circle(cx, cy, r):
-        d.ellipse([(cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s], outline=color, width=w)
-    def line(*pts, closed=False):
-        pts = P(*pts)
-        if closed:
-            pts.append(pts[0])
-        d.line(pts, fill=color, width=w, joint="curve")
-        for x, y in (pts[0], pts[-1]):
-            d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=color)
-    if name == "camera":
-        line((3.5, 8), (7, 8), (9, 5), (15, 5), (17, 8), (20.5, 8), (20.5, 19), (3.5, 19), closed=True)
-        circle(12, 13, 3.6)
-    elif name == "album":
-        d.rounded_rectangle([3 * s, 4.5 * s, 21 * s, 19.5 * s], radius=2 * s, outline=color, width=w)
-        circle(8.5, 9.5, 1.6)
-        line((4.6, 16.6), (9, 12.5), (13.5, 16), (16.5, 13.5), (19.4, 16.2))
-    elif name == "pill":
-        cap = Image.new("RGBA", im.size, (0, 0, 0, 0))
-        c = ImageDraw.Draw(cap)
-        c.rounded_rectangle([3 * s, 8.2 * s, 21 * s, 15.8 * s], radius=3.8 * s, outline=color, width=w)
-        c.line([(12 * s, 8.2 * s), (12 * s, 15.8 * s)], fill=color, width=w)
-        im.alpha_composite(cap.rotate(45, resample=Image.Resampling.BICUBIC, center=(12 * s, 12 * s)))
-    elif name == "search":
-        circle(10.5, 10.5, 6.5)
-        line((15.5, 15.5), (20.5, 20.5))
-    elif name == "help":
-        circle(12, 12, 9.2)
-        d.arc([9 * s, 6.5 * s, 15 * s, 12.5 * s], start=180, end=60, fill=color, width=w)
-        line((13.5, 11.9), (12, 13.2), (12, 14.2))
-        d.ellipse([10.8 * s, 16.2 * s, 13.2 * s, 18.6 * s], fill=color)
-    elif name == "cross":
-        circle(12, 12, 9.2)
-        d.rectangle([10.3 * s, 6.8 * s, 13.7 * s, 17.2 * s], fill=color)
-        d.rectangle([6.8 * s, 10.3 * s, 17.2 * s, 13.7 * s], fill=color)
-    return im.resize((px, px), Image.Resampling.LANCZOS)
-
-
-def build_image(base_url: str, out: Path = OUT) -> Path:
-    if _font(THAI_FONTS, 20) is None:
-        sys.exit("ไม่พบฟอนต์ภาษาไทย ติดตั้ง fonts-thai-tlwg หรือรันบน Windows/macOS")
-    img = Image.new("RGBA", (W, H), GROUND)
-    d = ImageDraw.Draw(img)
-    tw, th = W // COLS, H // ROWS
-    gap = 16
-    for i, t in enumerate(tiles(base_url)):
-        x, y = (i % COLS) * tw, (i // COLS) * th
-        d.rounded_rectangle([x + gap, y + gap, x + tw - gap, y + th - gap], radius=44, fill=t["bg"])
-        cx = x + tw // 2
-        inner = tw - 2 * gap - 100
-        ic = _icon(t["icon"], 250, t["ic"])
-        img.alpha_composite(ic, (cx - ic.width // 2, y + 215 - ic.height // 2))
-        d.text((cx, y + 485), t["title"], font=_fit(t["title"], inner, 132), anchor="mm", fill=t["fg"])
-        sub_col = "#3A5250" if t["bg"] != RX else "#FDE2E2"
-        d.text((cx, y + 640), t["sub"], font=_fit(t["sub"], inner, 72), anchor="mm", fill=sub_col)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.convert("RGB").save(out, optimize=True)
+def shoot(html: Path, out: Path, w: int, h: int) -> Path:
+    """ถ่ายภาพหน้า HTML ด้วย Chrome แบบ headless แล้วบันทึกเป็นไฟล์"""
+    tmp = out.with_suffix(".shot.png")
+    subprocess.run([_chrome(), "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=1",
+                    f"--window-size={w},{h}", "--virtual-time-budget=8000", "--allow-file-access-from-files",
+                    f"--screenshot={tmp}", html.as_uri()], check=True, capture_output=True, timeout=120)
+    im = Image.open(tmp).convert("RGB").crop((0, 0, w, h))
+    tmp.unlink()
+    if out.suffix == ".jpg":
+        im.save(out, quality=88, optimize=True)
+    else:
+        im.save(out, optimize=True)
     return out
 
 
+def build_image(base_url: str, out: Path = OUT) -> Path:
+    shoot(ROOT / "assets" / "welcome.html", WELCOME, 1040, 676)
+    return shoot(ROOT / "assets" / "richmenu.html", out, W, H)
+
+
 def rich_menu_body(base_url: str) -> dict:
-    tw, th = W // COLS, H // ROWS
-    return {
-        "size": {"width": W, "height": H}, "selected": True,
-        "name": "vismeds-main", "chatBarText": "เมนู VisMedS",
-        "areas": [{"bounds": {"x": (i % COLS) * tw, "y": (i // COLS) * th, "width": tw, "height": th},
-                   "action": t["action"]} for i, t in enumerate(tiles(base_url))],
-    }
+    return {"size": {"width": W, "height": H}, "selected": True,
+            "name": "vismeds-main-v3", "chatBarText": "เมนู VisMedS", "areas": areas(base_url)}
 
 
 def install(base_url: str, token: str, image: Path) -> str:
@@ -148,6 +81,10 @@ def install(base_url: str, token: str, image: Path) -> str:
         api, blob = MessagingApi(client), MessagingApiBlob(client)
         rid = api.create_rich_menu(RichMenuRequest.from_dict(rich_menu_body(base_url))).rich_menu_id
         blob.set_rich_menu_image(rid, body=image.read_bytes(), _headers={"Content-Type": "image/png"})
+        # ลบเมนูเก่าของบอทนี้ ไม่ให้ค้างในบัญชี
+        for old in api.get_rich_menu_list().richmenus:
+            if old.rich_menu_id != rid and old.name.startswith("vismeds-main"):
+                api.delete_rich_menu(old.rich_menu_id)
         api.set_default_rich_menu(rid)
         return rid
 

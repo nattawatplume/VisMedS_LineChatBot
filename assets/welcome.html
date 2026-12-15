@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- รูปหัวการ์ดต้อนรับใน LINE (20:13) — setup_rich_menu.py ถ่ายภาพเป็น web/renders/welcome.jpg -->
+<html lang="th"><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@700&family=IBM+Plex+Sans+Thai+Looped:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1040px; height: 676px; overflow: hidden; }
+  body { position: relative; background: radial-gradient(70% 80% at 70% 45%, #FFFFFF 0%, #E7F1EB 55%, #CFE3D8 100%); font-family: Anuphan, sans-serif; color: #0F2A22; }
+  .brand { position: absolute; left: 56px; top: 50px; display: flex; align-items: center; gap: 16px; font: 700 40px Anuphan; }
+  .brand img { width: 64px; height: 64px; border-radius: 50%; background: #fff; }
+  h1 { position: absolute; left: 56px; top: 150px; font: 700 92px/1.08 Anuphan; letter-spacing: -1px; }
+  .chip { position: absolute; left: 56px; bottom: 60px; padding: 14px 30px; border-radius: 999px; background: #0B7A55; color: #fff; font: 600 32px "IBM Plex Sans Thai Looped"; }
+  img.f { position: absolute; filter: drop-shadow(0 24px 30px rgba(15,42,34,.22)); }
+  .f1 { width: 600px; right: -40px; top: 130px; }
+  .f2 { width: 330px; right: 440px; top: 370px; }
+  .f3 { width: 340px; right: -30px; top: -40px; transform: rotate(10deg); }
+</style></head>
+<body>
+  <div class="brand"><img src="../web/images/logo.png" alt="">VisMedS</div>
+  <h1>ยาในมือคุณ<br>คือยาอะไร</h1>
+  <img class="f f3" src="../web/renders/form-drops.png" alt="">
+  <img class="f f1" src="../web/renders/form-tablet.png" alt="">
+  <img class="f f2" src="../web/renders/form-tube.png" alt="">
+  <span class="chip">ถ่ายรูปส่งมา เราอ่านฉลากให้</span>
+</body></html>

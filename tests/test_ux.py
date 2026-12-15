@@ -81,8 +81,23 @@ def test_all_flex_cards_parse():
 
 def test_card_links_to_web_and_image():
     card = json.dumps(flex.drug_card(REPO, REPO.get("amlodipine"), BASE), ensure_ascii=False)
-    assert f"{BASE}/drug/amlodipine" in card and f"{BASE}/web/images/amlodipine.jpg" in card
+    assert f"{BASE}/drug/amlodipine" in card
+    assert f"{BASE}/web/renders/amlodipine.jpg" in card or f"{BASE}/web/images/amlodipine.jpg" in card
     assert "ยาตามแพทย์สั่ง" in card
+
+
+def test_drug_card_is_three_swipeable_parts_within_limits():
+    """ภาพรวม > วิธีใช้ > ข้อควรระวัง และทุกยาต้องผ่านสเปก Flex + ขนาดไม่เกินที่ LINE รับ"""
+    for d in REPO.all():
+        card = flex.drug_card(REPO, d, BASE)
+        assert card["type"] == "carousel" and len(card["contents"]) == 3
+        FlexContainer.from_dict(card)
+        assert len(json.dumps(card).encode()) < 50_000
+
+
+def test_confirm_card_prefers_real_photo_to_compare():
+    bubble = flex.confirm_bubble(REPO, REPO.get("amlodipine"), BASE, "ใช่ยานี้ไหมคะ")
+    assert bubble["hero"]["url"] == f"{BASE}/web/images/amlodipine.jpg"
 
 
 # ---------- OCR + identify ----------
