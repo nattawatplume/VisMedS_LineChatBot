@@ -12,13 +12,27 @@ import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.config import ROOT
 from app.drugs.repository import DrugRepository
 
 WEB, OUT = ROOT / "web", ROOT / "web" / "renders"
 PAGE = ROOT / "scripts" / "render_page.html"
+
+
+def brand(im: Image.Image) -> Image.Image:
+    """วาดวงโค้งสีเขียวแบบโลโก้ VisMedS ที่มุมซ้ายล่างของภาพ (1200x900)"""
+    k = 3                                    # วาดใหญ่แล้วย่อ ให้ขอบเรียบ
+    w, h = im.size
+    layer = Image.new("RGBA", (w * k, h * k), (0, 0, 0, 0))
+    d = 1320 * k
+    left, top = -510 * k, 700 * k        # ขอบบนของวงอยู่ต่ำ ไม่บังชื่อยา
+    ImageDraw.Draw(layer).arc((left, top, left + d, top + d), 250, 340, fill=(34, 197, 94, 255), width=72 * k)
+    layer = layer.resize((w, h), Image.Resampling.LANCZOS)
+    out = im.convert("RGBA")
+    out.alpha_composite(layer)
+    return out.convert("RGB")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -47,7 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
         if name.startswith("form-"):           # ภาพพื้นใส ไว้วางบนเมนู
             im.save(OUT / f"{name}.png", optimize=True)
         else:                                   # การ์ด LINE ต้องเป็น JPEG/PNG ไม่เกิน 10MB, 4:3
-            im.convert("RGB").resize((1200, 900), Image.Resampling.LANCZOS).save(OUT / f"{name}.jpg", quality=86, optimize=True)
+            brand(im.convert("RGB").resize((1200, 900), Image.Resampling.LANCZOS)).save(OUT / f"{name}.jpg", quality=86, optimize=True)
         print("saved", name)
         self._send(b"ok", "text/plain")
 

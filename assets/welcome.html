@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<!-- รูปหัวการ์ดต้อนรับใน LINE (20:13) — setup_rich_menu.py ถ่ายภาพเป็น web/renders/welcome.jpg -->
+<!-- รูปหัวการ์ดต้อนรับ 1040x676 — setup_rich_menu.py ถ่ายภาพเป็น web/renders/welcome.jpg -->
 <html lang="th"><head><meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@700&family=IBM+Plex+Sans+Thai+Looped:wght@600&display=swap" rel="stylesheet">
-<style>
-  * { margin: 0; box-sizing: border-box; }
-  html, body { width: 1040px; height: 676px; overflow: hidden; }
-  body { position: relative; background: radial-gradient(70% 80% at 70% 45%, #FFFFFF 0%, #E7F1EB 55%, #CFE3D8 100%); font-family: Anuphan, sans-serif; color: #0F2A22; }
-  .brand { position: absolute; left: 56px; top: 50px; display: flex; align-items: center; gap: 16px; font: 700 40px Anuphan; }
-  .brand img { width: 64px; height: 64px; border-radius: 50%; background: #fff; }
-  h1 { position: absolute; left: 56px; top: 150px; font: 700 92px/1.08 Anuphan; letter-spacing: -1px; }
-  .chip { position: absolute; left: 56px; bottom: 60px; padding: 14px 30px; border-radius: 999px; background: #0B7A55; color: #fff; font: 600 32px "IBM Plex Sans Thai Looped"; }
-  img.f { position: absolute; filter: drop-shadow(0 24px 30px rgba(15,42,34,.22)); }
-  .f1 { width: 600px; right: -40px; top: 130px; }
-  .f2 { width: 330px; right: 440px; top: 370px; }
-  .f3 { width: 340px; right: -30px; top: -40px; transform: rotate(10deg); }
-</style></head>
-<body>
-  <div class="brand"><img src="../web/images/logo.png" alt="">VisMedS</div>
-  <h1>ยาในมือคุณ<br>คือยาอะไร</h1>
-  <img class="f f3" src="../web/renders/form-drops.png" alt="">
-  <img class="f f1" src="../web/renders/form-tablet.png" alt="">
-  <img class="f f2" src="../web/renders/form-tube.png" alt="">
-  <span class="chip">ถ่ายรูปส่งมา เราอ่านฉลากให้</span>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>html,body{margin:0;width:1040px;height:676px;overflow:hidden}</style>
+</head><body>
+<div style="width: 1040px; height: 676px; position: relative; overflow: hidden; font-family: Prompt, sans-serif; background: radial-gradient(90% 110% at 78% 70%, #14A355 0%, #0B6B39 45%, #06381F 100%); color: #FFFFFF">
+  <div aria-hidden="true" style="position: absolute; left: 420px; top: 140px; width: 820px; height: 820px; border-radius: 50%; border: 36px solid transparent; border-left-color: #22C55E; border-bottom-color: #22C55E; transform: rotate(-24deg)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 520px; top: 210px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle at 45% 42%, rgba(255,255,255,0.95) 0%, rgba(220,245,228,0.85) 45%, rgba(220,245,228,0) 70%)"></div>
+
+  <img src="../web/renders/form-capsule.png" alt="" style="position: absolute; left: 470px; top: 250px; width: 600px; transform: rotate(-8deg); filter: drop-shadow(0 30px 40px rgba(3,40,20,0.45))">
+  <img src="../web/renders/form-liquid.png" alt="" style="position: absolute; left: 720px; top: 30px; width: 360px; transform: rotate(10deg); filter: drop-shadow(0 26px 30px rgba(3,40,20,0.4))">
+
+  <div style="position: absolute; left: 60px; top: 56px; display: flex; align-items: center; gap: 16px">
+    <div style="width: 76px; height: 76px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><img src="../web/images/logo.png" alt="VisMedS" style="width: 86px; height: 77px; object-fit: contain"></div>
+    <div style="font-size: 36px; font-weight: 700">VisMedS</div>
+  </div>
+  <h1 style="position: absolute; left: 56px; top: 186px; margin: 0; font-size: 96px; line-height: 1.12; font-weight: 800; letter-spacing: -2px">ยาในมือคุณ<br>คือยาอะไร</h1>
+  <p style="position: absolute; left: 60px; top: 420px; width: 480px; margin: 0; font-size: 28px; line-height: 1.45; font-weight: 500; color: #D6F5E0">ถ่ายรูปส่งมา เราอ่านฉลากให้<br>บอกวิธีใช้ และอ่านออกเสียงได้</p>
+  <div style="position: absolute; left: 60px; top: 548px; display: flex; height: 68px; border-radius: 34px; overflow: hidden">
+    <div style="width: 78px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0B6B39" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.6"></circle></svg></div>
+    <div style="padding: 0 30px 0 22px; background: #FFC233; color: #3A2600; display: flex; align-items: center; font-size: 26px; font-weight: 700">เริ่มจากถ่ายรูปยา</div>
+  </div>
+</div>
 </body></html>

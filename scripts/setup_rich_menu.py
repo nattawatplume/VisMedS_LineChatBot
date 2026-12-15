@@ -1,6 +1,6 @@
 """สร้างและติดตั้ง Rich Menu (เมนูปุ่มใหญ่ด้านล่างแชต) ให้บัญชี LINE
 
-    python -m scripts.setup_rich_menu --image-only   # สร้างรูป assets/richmenu.png อย่างเดียว
+    python -m scripts.setup_rich_menu --image-only   # สร้างรูป assets/richmenu.jpg อย่างเดียว (JPEG เพราะ LINE รับไม่เกิน 1MB)
     python -m scripts.setup_rich_menu                # สร้างรูป + อัปโหลด + ตั้งเป็นเมนูหลักของทุกคน
 
 ต้องตั้ง LINE_CHANNEL_ACCESS_TOKEN และ APP_BASE_URL ใน .env ก่อน
@@ -20,7 +20,7 @@ from PIL import Image
 from app.config import ROOT, get_settings
 
 W, H = 2500, 1686
-OUT = ROOT / "assets" / "richmenu.png"
+OUT = ROOT / "assets" / "richmenu.jpg"
 WELCOME = ROOT / "web" / "renders" / "welcome.jpg"
 CHROME = [shutil.which("chrome"), shutil.which("google-chrome"), shutil.which("chromium"),
           "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -28,10 +28,10 @@ CHROME = [shutil.which("chrome"), shutil.which("google-chrome"), shutil.which("c
 
 
 def areas(base_url: str) -> list[dict]:
-    """ตำแหน่งปุ่ม ต้องตรงกับ assets/richmenu.html: ซ้ายใหญ่ 1 ปุ่ม + ขวา 2x2"""
+    """ตำแหน่งปุ่ม ต้องตรงกับ assets/richmenu.html: ซ้ายใหญ่ 0-1250 + ขวา 2x2"""
     base = base_url.rstrip("/")
-    big = (0, 0, 1040, H)
-    cells = [(1040, 0, 730, 843), (1770, 0, 730, 843), (1040, 843, 730, 843), (1770, 843, 730, 843)]
+    big = (0, 0, 1250, H)
+    cells = [(1250, 0, 625, 843), (1875, 0, 625, 843), (1250, 843, 625, 843), (1875, 843, 625, 843)]
     actions = [
         {"type": "uri", "uri": "https://line.me/R/nv/camera/"},                          # ถ่ายรูปยา
         {"type": "uri", "uri": "https://line.me/R/nv/cameraRoll/single"},                # อัลบั้ม
@@ -72,7 +72,7 @@ def build_image(base_url: str, out: Path = OUT) -> Path:
 
 def rich_menu_body(base_url: str) -> dict:
     return {"size": {"width": W, "height": H}, "selected": True,
-            "name": "vismeds-main-v3", "chatBarText": "เมนู VisMedS", "areas": areas(base_url)}
+            "name": "vismeds-main-v4", "chatBarText": "เมนู VisMedS", "areas": areas(base_url)}
 
 
 def install(base_url: str, token: str, image: Path) -> str:
@@ -80,7 +80,7 @@ def install(base_url: str, token: str, image: Path) -> str:
     with ApiClient(Configuration(access_token=token)) as client:
         api, blob = MessagingApi(client), MessagingApiBlob(client)
         rid = api.create_rich_menu(RichMenuRequest.from_dict(rich_menu_body(base_url))).rich_menu_id
-        blob.set_rich_menu_image(rid, body=image.read_bytes(), _headers={"Content-Type": "image/png"})
+        blob.set_rich_menu_image(rid, body=image.read_bytes(), _headers={"Content-Type": "image/jpeg"})
         # ลบเมนูเก่าของบอทนี้ ไม่ให้ค้างในบัญชี
         for old in api.get_rich_menu_list().richmenus:
             if old.rich_menu_id != rid and old.name.startswith("vismeds-main"):
